@@ -39,7 +39,7 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
 {
 #if WITH_EDITOR
     // Never author into an assembled or third-party asset.
-    if ((StyleVersion < 1 || StyleVersion > 4) || !FaceCopy || !FaceCopy->GetPathName().StartsWith(TEXT("/Game/Aura/Appearance/")) ||
+    if ((StyleVersion < 1 || StyleVersion > 5) || !FaceCopy || !FaceCopy->GetPathName().StartsWith(TEXT("/Game/Aura/Appearance/")) ||
         FaceCopy->FindMorphTarget(TEXT("AuraStealthFace"))) return false;
     if (FaceCopy->GetRefSkeleton().FindBoneIndex(TEXT("FACIAL_C_Jaw")) == INDEX_NONE) return false;
     for (int32 LOD = 0; LOD < FaceCopy->GetLODNum(); ++LOD)
@@ -92,7 +92,7 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
                     Delta.Y -= .14f * FineNose;
                     Delta.X -= P.X * .025f * Jaw;
                 }
-                if (StyleVersion == 4)
+                if (StyleVersion >= 4)
                 {
                     // Narrower nose/lip planes and a pointed lower-face contour.
                     // The same eye/neck protection and displacement limit apply.
@@ -103,6 +103,17 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
                     Delta.X -= P.X * .04f * Jaw;
                     Delta.Z += .15f * Bell(P.Z, 153.2f, 2.2f) * Front;
                     Delta.Z += .10f * Bell(FMath::Abs(P.X), 2.7f, 1.f) * Bell(P.Z, 155.4f, .8f) * Front;
+                }
+                if (StyleVersion >= 5)
+                {
+                    // Compact the lower face as one smooth field, including
+                    // the inner lip surfaces, instead of pulling single corners.
+                    // Eye sockets, neck, reference bones and the 2 cm bound stay.
+                    Delta.Z += .48f * Bell(P.Z, 154.2f, 3.1f) * Front;
+                    Delta.Y -= .32f * FineNose;
+                    Delta.X -= P.X * .06f * FineNose;
+                    Delta.Y -= .10f * Lips;
+                    Delta.Z -= (P.Z - 155.4f) * .12f * Lips;
                 }
                 Delta *= EyeSafe * FaceOnly;
             }

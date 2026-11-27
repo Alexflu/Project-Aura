@@ -84,7 +84,7 @@ public:
             CachedTarget = TargetMesh;
             bStyledFace = bFace && TargetMesh->FindMorphTarget(TEXT("AuraStealthFace"));
             bIllustratedEyes = bStyledFace && (TargetMesh->GetFName() == TEXT("SK_StealthFace_V3") ||
-                TargetMesh->GetFName() == TEXT("SK_StealthFace_V4"));
+                TargetMesh->GetFName() == TEXT("SK_StealthFace_V4") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V5"));
             SourceReference = SourceRef.GetRefBonePose();
             for (int32 I = 0; I < SourceReference.Num(); ++I)
             {

@@ -50,14 +50,14 @@ shader. It has no independent hair physics. A quieter material highlight and
 violet tips move it toward the illustrated direction; its silhouette and facial
 proportions still need artist refinement.
 
-The selected local paths are `SK_StealthFace_V4` and `SM_StealthHair_V4` under
-`/Game/Aura/Appearance`. The November 27 V5 refinement is described below.
+The selected local paths are `SK_StealthFace_V5` and `SM_StealthHair_V6` under
+`/Game/Aura/Appearance`. The November 27 V6 refinement is described below.
 Earlier V2 hair adds overlapping asymmetric fringe sections, fuller side layers
 and broader violet tips (92 tapered locks). Author that older version with
 `AURA_HAIR_VERSION=V2`; the earlier assets remain available.
 `[Aura.Appearance]` uses `FaceMesh` and `IllustratedHair` to select them.
 `-AuraIllustratedStudy` selects the first V1 pair for comparison;
-`-AuraHairStudy=V4` overrides its hair selection. `-AuraPortrait`
+`-AuraHairStudy=V6` overrides its hair selection. `-AuraPortrait`
 provides a close inspection camera. `-AuraPreviewImage` writes an optional
 transparent `appearance-preview.png` in that launch's data folder after warmup.
 `-AuraOriginalFace` restores the assembled
@@ -68,7 +68,7 @@ fallback. `-AuraOriginalMaterials` bypasses the runtime tint adjustments.
 The character blueprint creates dynamic materials, so face skin and eye styling
 use stable material slots. The face and exposed-body skin share a tint parameter;
 facial normal detail is reduced while expression controls remain active. The
-optional `FaceSkin=/Game/Aura/Appearance/M_StealthSkin_V5` selects a simpler skin
+optional `FaceSkin=/Game/Aura/Appearance/M_StealthSkin_V7` selects a simpler skin
 shader with lightly softened baked facial features. Its rest-space neck mask
 removes the baked pale undershirt without editing the source texture or face.
 Rest height crosses the vertex/pixel boundary through a VertexInterpolator, and
@@ -110,8 +110,8 @@ curves on a cylindrical panel in the body's rest frame. It follows skinning and
 only replaces exposed-skin material slots, so the ink cannot float above the arm
 or project through a garment as a separate decal.
 
-`BodySkin=/Game/Aura/Appearance/M_StrikerTattooSkin_V4` selects the refined tattoo
-material; `-AuraTattooStudy=V3` previews it. The original `-AuraTattooStudy` flag
+`BodySkin=/Game/Aura/Appearance/M_StrikerTattooSkin_V5` selects the refined tattoo
+material; `-AuraTattooStudy=V5` previews it. The original `-AuraTattooStudy` flag
 still selects V1. Remove `BodySkin` to restore the V6 plain skin.
 The fitted V6 garments, transformations and cloth solver are unchanged. The
 manifest is `Saved/Aura/stealth-face-tattoos-V1.json`. This remains an intermediate
@@ -148,7 +148,7 @@ and the ChatGPT output-audio follower are preserved.
 
 ### Graphic face and layered hair refinement V4
 
-`tools/unreal_build_stealth_refinement_v4.py` authors the current set. Face V4
+`tools/unreal_build_stealth_refinement_v4.py` authors the earlier V4 set. Face V4
 further narrows the nose and lip planes, refines the jaw point and slightly lifts
 the mouth corners. The same two-centimeter displacement bound, eye/eyelid masks,
 neck protection and source expression rig remain. The resting eye opening and
@@ -175,7 +175,7 @@ transformations and cloth solver are unchanged.
 
 ### Volume and shading refinement V5
 
-The current `tools/unreal_build_stealth_refinement_v5.py` keeps Face V4 and its
+The earlier `tools/unreal_build_stealth_refinement_v5.py` keeps Face V4 and its
 expression behavior. Hair V5 retains 81 locks, using rounder ten-sided sections,
 slight roll and varying fullness (18,162 vertices). FaceSkin V6 softens baked
 facial color and nose/lip shading while keeping the drawn brows and restrained
@@ -186,6 +186,27 @@ Preview with `-AuraFaceStudy=V4 -AuraHairStudy=V5 -AuraSkinStudy=V6
 -AuraTattooStudy=V4`. The manifest is `Saved/Aura/stealth-refinement-V5.json`.
 See [the source checkpoint](stealth-striker-source.md) for a native render,
 asset rebuild order, validation commands and distribution limits.
+
+### Compact face and irregular hair refinement V6
+
+`tools/unreal_build_stealth_refinement_v6.py` authors the current set. Face V5
+shortens the lower face with a smooth displacement field, reduces nose projection
+and refines lip fullness. The same eye/eyelid and neck masks, two-centimeter
+displacement bound, original bones, DNA and expression rig remain. FaceSkin V7
+further softens nose/lip shading while retaining the graphic brows and outer wing.
+
+Hair V6 broadens and flattens the crown clumps, sharpens their taper and staggers
+the side tips in length and direction. Its 81 locks and 18,162 vertices retain
+the asymmetric fringe, dark roots, violet ends and head socket attachment.
+TattooSkin V5 thins the main shoulder ribbons, adds five finer curls and opens
+three interior channels. The bounded arm mapping and smaller waist crest remain.
+Its original vector study is `aura/assets/appearance/stealth-tattoo-v5.svg`.
+
+Preview with `-AuraFaceStudy=V5 -AuraHairStudy=V6 -AuraSkinStudy=V7
+-AuraTattooStudy=V5`. The manifest is `Saved/Aura/stealth-refinement-V6.json`.
+The source MetaHuman eye size and facial proportions still differ from the
+illustration. Voice following, mouth/idle controls, fitted outfit V6,
+transformations and cloth behavior retain their existing implementation.
 
 ## First material pass
 

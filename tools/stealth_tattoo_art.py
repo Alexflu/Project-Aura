@@ -67,15 +67,36 @@ WAIST_CURLS = [
     ((-.10,-.37),(-.29,-.38),(-.34,-.21),(-.20,-.14),.020,.005),
 ]
 
+# Finer secondary curls follow the main shoulder ribbons, with open channels
+# through the broadest turns so the ink reads as linework on curved skin.
+FLOW_STROKES = [
+    ((-.40,.85),(-.55,1.02),(-.82,.98),(-.91,.72),.018,.002),
+    ((.50,.79),(.78,.86),(.98,.68),(.93,.52),.021,.003),
+    ((-.65,.29),(-.95,.38),(-1.01,.12),(-.94,-.02),.018,.002),
+    ((.66,-.17),(.96,-.25),(.98,-.47),(.84,-.61),.018,.002),
+    ((-.47,-.65),(-.70,-.75),(-.57,-.96),(-.37,-.99),.017,.002),
+]
+FLOW_CUTS = [
+    ((-.32,.56),(-.58,.62),(-.73,.50),(-.69,.39),.016,.004),
+    ((.47,.45),(.71,.49),(.84,.34),(.81,.22),.016,.004),
+    ((.39,-.44),(.69,-.45),(.78,-.60),(.70,-.72),.014,.003),
+]
+
 
 def drawing_strokes(version):
-    if version not in (1,2,3,4):
+    if version not in (1,2,3,4,5):
         raise ValueError('Unknown tattoo study')
     strokes = STROKES
     if version >= 3:
         # More skin between the main ribbons gives the interior linework room.
-        strokes = [(a,b,c,d,r0*.86,r1*.86) for a,b,c,d,r0,r1 in STROKES]
-    return strokes+(FINE_STROKES if version>=2 else [])+(CONTOUR_STROKES if version>=3 else [])
+        width = .78 if version>=5 else .86
+        strokes = [(a,b,c,d,r0*width,r1*width) for a,b,c,d,r0,r1 in STROKES]
+    return (strokes+(FINE_STROKES if version>=2 else [])+
+            (CONTOUR_STROKES if version>=3 else [])+(FLOW_STROKES if version>=5 else []))
+
+
+def drawing_cuts(version):
+    return CUTS+(CONTOUR_CUTS if version>=3 else [])+(FLOW_CUTS if version>=5 else [])
 
 
 def segments(strokes=STROKES):
@@ -109,7 +130,7 @@ struct InkShape {
             if abs(b[1]-a[1])>1e-8:
                 lines.append(f'if ((q.y>{a[1]:.6f}) != (q.y>{b[1]:.6f})) {name} = {name} != (q.x < ({b[0]-a[0]:.6f})*(q.y-({a[1]:.6f}))/({b[1]-a[1]:.6f})+({a[0]:.6f}));')
     lines.append('float cut=10;')
-    for a,b,r in segments(CUTS+(CONTOUR_CUTS if version>=3 else [])):
+    for a,b,r in segments(drawing_cuts(version)):
         lines.append(f'cut=min(cut,segment(q,float2({a[0]:.6f},{a[1]:.6f}),float2({b[0]:.6f},{b[1]:.6f}),{r:.6f}));')
     lines.append('''
         float aa=max(fwidth(q.x)+fwidth(q.y),.003);
@@ -156,7 +177,7 @@ return lerp(BaseColor,float3(.014,.011,.022),saturate(ink)*.92);
         # Limit its radius so added contours cannot stretch onto that surface.
         code=code.replace('ink=shape.panel(q);',
                           'ink=shape.panel(q)*(1-smoothstep(7.3,8.2,length(radial)));')
-    if version==4:
+    if version>=4:
         code=code.replace('(P.x-10.7)/2.8,(P.z-104.4)/4.1','(P.x-10.7)/2.2,(P.z-104.4)/2.9')
         detail=['float curls=10;']
         for a,b,r in segments(WAIST_CURLS):
@@ -168,7 +189,7 @@ return lerp(BaseColor,float3(.014,.011,.022),saturate(ink)*.92);
 
 
 def svg(version=1):
-    width=4.6 if version==4 else 2.2
+    width=4.6 if version>=4 else 2.2
     pieces=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.1 -1.1 {width} 2.2">',
             '<title>Aura original curling shoulder ink</title>', '<g transform="scale(1,-1)" fill="#25202e">']
     for a,b,r in segments(drawing_strokes(version)):
@@ -179,9 +200,9 @@ def svg(version=1):
     # the shader leaves the underlying skin visible.
     for polygon in (EYE,MOUTH):
         pieces.append('<polygon fill="white" points="'+' '.join(f'{x},{y}' for x,y in polygon)+'"/>')
-    for a,b,r in segments(CUTS+(CONTOUR_CUTS if version>=3 else [])):
+    for a,b,r in segments(drawing_cuts(version)):
         pieces.append(f'<path d="M {a[0]} {a[1]} L {b[0]} {b[1]}" stroke="white" stroke-width="{2*r}" stroke-linecap="round"/>')
-    if version==4:
+    if version>=4:
         pieces.append('</g><g transform="translate(2.4,0) scale(1,-1)" fill="none" stroke="#25202e" stroke-linecap="round">')
         pieces.append('<path d="M 0 .84 L .494 0 L 0 -.84 L -.494 0 Z M 0 -.86 L 0 .86" stroke-width=".07"/>')
         for a,b,r in segments(WAIST_CURLS):

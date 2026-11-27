@@ -25,8 +25,8 @@ def main():
     write_snapshot(folder/'wardrobe-request.json', dict(version=1, id='leftover', session=controller.session, target='mantle'))
     command = launch_command(installed_engine(), True) + ['-Unattended', '-RenderOffscreen', '-AuraDesktop',
         '-AuraCaptureOnly', '-AuraPreviewImage', '-AuraTransformationPreview', '-AuraClothPreview',
-        '-AuraWardrobeStudy=V6', '-AuraHairStudy=V5', '-AuraFaceStudy=V4', '-AuraSkinStudy=V6',
-        '-AuraTattooStudy=V4', '-AuraTelemetry', f'-AuraDataDir={folder}',
+        '-AuraWardrobeStudy=V6', '-AuraHairStudy=V6', '-AuraFaceStudy=V5', '-AuraSkinStudy=V7',
+        '-AuraTattooStudy=V5', '-AuraTelemetry', f'-AuraDataDir={folder}',
         '-abslog='+str(folder/'renderer.log')]
     with (folder/'console.log').open('w') as output:
         process = subprocess.Popen(command, env=runtime_environment(), stdout=output, stderr=subprocess.STDOUT)
@@ -61,7 +61,7 @@ def main():
             else: raise RuntimeError('No ready transformation renderer: '+str(client.status()))
             render_log=(folder/'renderer.log').read_text(errors='replace')
             assert 'Default Material will be used in game' not in render_log
-            assert 'SM_StealthHair_V5 attached to head' in render_log
+            assert 'SM_StealthHair_V6 attached to head' in render_log
             assert 'omitted eyebrow groom for illustrated skin' in render_log
             checks.append('refined_hair_and_materials_loaded_without_shader_fallback')
             assert state['outfit'] == 'stealth' and state['serial'] == 0 and state['visible_parts'] == 0
@@ -72,7 +72,7 @@ def main():
             checks.append('physical_cloth_and_fitted_body_colliders_loaded')
             quiet = read_samples(folder/'metahuman-runtime.jsonl')
             assert quiet and all(s['jaw_curve'] == 0 for s in quiet)
-            assert all('SK_StealthFace_V4' in s['face_asset'] and s['face_style_curve'] > .99 for s in quiet)
+            assert all('SK_StealthFace_V5' in s['face_asset'] and s['face_style_curve'] > .99 for s in quiet)
             checks += ['silent_mouth_closed', 'styled_face_preserved']
             assert client.request('mantle', controller.session)
             state = pump(.85, .8)

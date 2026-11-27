@@ -1,11 +1,14 @@
 # Stealth Striker source checkpoint
 
 The local 3D study follows `aura/assets/approved-direction.png`, using the
-far-right Stealth Striker outfit. It currently selects Face V4, Hair V5,
-FaceSkin V6, TattooSkin V4 and fitted outfit V6. It is an intermediate likeness,
+far-right Stealth Striker outfit. It currently selects Face V5, Hair V6,
+FaceSkin V7, TattooSkin V5 and fitted outfit V6. It is an intermediate likeness,
 with further facial proportion, shading and hair silhouette work remaining.
 
-![Native Stealth Striker render](images/stealth-striker-v5.png)
+![Native Stealth Striker render](images/stealth-striker-v6.png)
+
+This pass compacts the lower face and nose, softens lip shading, staggers the
+spiky purple hair and refines the shoulder tattoo's curls and negative space.
 
 The image is an actual transparent native-renderer capture. The repository
 contains the original authoring code and tattoo vectors, not the copied
@@ -48,8 +51,9 @@ On a new local assembly, author in this order:
 2. Set `AURA_HAIR_VERSION=V2`, then run `unreal_build_stealth_face_hair.py` for the
    first face morph, simplified skin and violet iris materials.
 3. Run `unreal_build_stealth_face_tattoos.py`, then
-   `unreal_build_stealth_refinement_v3.py`, `unreal_build_stealth_refinement_v4.py`
-   and `unreal_build_stealth_refinement_v5.py` for their versioned dependencies.
+   `unreal_build_stealth_refinement_v3.py`, `unreal_build_stealth_refinement_v4.py`,
+   `unreal_build_stealth_refinement_v5.py` and
+   `unreal_build_stealth_refinement_v6.py` for their versioned dependencies.
 4. Run `unreal_build_mantle_v2.py` for the subdivided transformation garments.
    Its shared helpers live in `unreal_build_mantle.py`.
 5. Launch `Launch Aura Desktop.cmd`. `DefaultGame.ini` selects the current set.
@@ -77,7 +81,7 @@ automation groups check mouth/idle bounds, rig compatibility, cloth and transiti
 The native integration checks are:
 
 ```powershell
-python tools/unreal_runtime_smoke.py --engine-root "$engine" --metahuman --offscreen --face-study V4 --hair-study V5 --skin-study V6 --tattoo-version V4 --wardrobe-study V6
+python tools/unreal_runtime_smoke.py --engine-root "$engine" --metahuman --offscreen --face-study V5 --hair-study V6 --skin-study V7 --tattoo-version V5 --wardrobe-study V6
 python tools/unreal_outfit_smoke.py
 ```
 
