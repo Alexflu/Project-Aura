@@ -27,7 +27,7 @@ class McpTests(unittest.TestCase):
                         await client.initialize()
                         tools = await client.list_tools()
                         names = {t.name for t in tools.tools}
-                        self.assertEqual(names, {"aura_status", "aura_propose_appearance", "aura_request_notepad", "aura_request_status", "aura_propose_performance", "aura_propose_cue"})
+                        self.assertEqual(names, {"aura_status", "aura_propose_appearance", "aura_request_notepad", "aura_request_status", "aura_propose_performance", "aura_propose_cue", "aura_resume_context", "aura_save_checkpoint"})
                         self.assertNotIn("aura_approve", names)
                         denied = await client.call_tool("aura_status", {})
                         self.assertTrue(denied.is_error)

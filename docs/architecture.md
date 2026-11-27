@@ -55,6 +55,14 @@ Palette, hair, outfit, accessory and silhouette are enum-validated. No scripts, 
 
 ## Storage and extensions
 
+Opt-in [task memory](task-memory.md) adds `aura/continuity.py`, a profile-scoped
+sidecar database for versioned checkpoints and a persistent identity UUID.
+`aura_resume_context` and `aura_save_checkpoint` connect it to conversation clients;
+local storage and AI sharing are separate settings. Memory tools save data directly
+after local opt-in; appearance/performance/launch tools retain their review queue.
+The desktop exposes inspection, editing, export and forgetting under Your data.
+Saved text is fallible context, not executable instructions or action approval.
+
 Schema version 1 stores a JSON state document plus separate look history and request tables. Transactions avoid lost updates and double claims. Newer schemas and invalid state fail visibly. Up to 20 looks support undo. State is not encrypted. Reset clears application state, history and requests but cannot revoke information already sent to an MCP provider.
 
 Future renderers should consume a versioned appearance document without gaining computer permissions. Integrations need separate schemas, explicit scopes, result receipts and tests. Credentials belong outside avatar state. The [beta plan](beta-plan.md) describes release gates for 3D, voice, providers, games, CAD and hardware. There is no auto-updater, plugin-code execution or general shell executor in this beta.

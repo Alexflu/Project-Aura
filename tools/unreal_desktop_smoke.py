@@ -1,13 +1,17 @@
 import ctypes
 ctypes.windll.user32.SetProcessDPIAware()
 import sys, json, time, tkinter as tk
+import tempfile
+import atexit
 from pathlib import Path
 import win32gui, win32api, win32con, win32process
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.unreal_desktop import DesktopControls
 from tools.unreal_body import installed_engine
 root = tk.Tk()
-controls = DesktopControls(root, installed_engine())
+memory_temp = tempfile.TemporaryDirectory(prefix="aura-desktop-smoke-")
+atexit.register(memory_temp.cleanup)
+controls = DesktopControls(root, installed_engine(), profile_path=Path(memory_temp.name)/"aura.db")
 started = time.monotonic()
 errors = []
 state = {'phase': 'loading'}

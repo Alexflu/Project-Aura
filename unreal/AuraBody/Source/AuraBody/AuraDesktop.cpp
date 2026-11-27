@@ -1,8 +1,11 @@
 #include "AuraDesktop.h"
 #include "AuraRigActor.h"
 #include "AuraMetaHuman.h"
+#include "AuraWardrobeTransform.h"
 #include "AuraPaths.h"
 #include "Components/SceneCaptureComponent2D.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Animation/AnimInstance.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -10,6 +13,9 @@
 #include "TextureResource.h"
 #include "Misc/FileHelper.h"
 #include "HAL/PlatformMisc.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "ImageUtils.h"
 #if PLATFORM_WINDOWS
 #include "Windows/WindowsHWrapper.h"
 
@@ -102,8 +108,13 @@ void UAuraDesktop::TickComponent(float Dt, ELevelTick TickType, FActorComponentT
     const auto* Meta = GetOwner()->FindComponentByClass<UAuraMetaHuman>();
     if (!Meta || !Meta->bReady) return;
     const FVector Origin = GetOwner()->GetActorLocation();
-    const FVector Position = Origin + FVector(330, 190, 130);
-    Capture->SetWorldLocationAndRotation(Position, (Origin + FVector(0, 0, 90) - Position).Rotation());
+    static const bool Portrait = FParse::Param(FCommandLine::Get(), TEXT("AuraPortrait"));
+    static const bool Bust = FParse::Param(FCommandLine::Get(), TEXT("AuraBust"));
+    static const bool TattooCloseup = FParse::Param(FCommandLine::Get(), TEXT("AuraTattooCloseup"));
+    const FVector Position = Origin + (Portrait ? FVector(95, 32, 166) :
+        TattooCloseup ? FVector(125, -70, 147) : Bust ? FVector(130, 40, 153) : FVector(300, 140, 125));
+    const float FocusHeight = Portrait ? 162 : TattooCloseup ? 135 : Bust ? 142 : 87;
+    Capture->SetWorldLocationAndRotation(Position, (Origin + FVector(0, 0, FocusHeight) - Position).Rotation());
     Capture->CaptureScene();
     FReadSurfaceDataFlags Flags(RCM_MinMax);
     Flags.SetLinearToGamma(false);
@@ -134,9 +145,56 @@ void UAuraDesktop::TickComponent(float Dt, ELevelTick TickType, FActorComponentT
     BLENDFUNCTION Blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
     if (!UpdateLayeredWindow(Native->Window, nullptr, &Destination, &Size, Native->DC, &Source, 0, &Blend, ULW_ALPHA)) return;
     ++PresentedFrames;
+    // Optional authoring capture from the actual overlay pixels, without the
+    // user's desktop behind it. Normal launches do not write preview images.
+    FString PreviewName;
+    if (PresentedFrames == 180 && FParse::Param(FCommandLine::Get(), TEXT("AuraPreviewImage")))
+        PreviewName = TEXT("appearance-preview.png");
+    if (PreviewName.IsEmpty() && PresentedFrames > 30 && Meta->Face && Meta->Face->GetAnimInstance() &&
+        FParse::Param(FCommandLine::Get(), TEXT("AuraBlinkPreview")))
+    {
+        const float Closure = Meta->Face->GetAnimInstance()->GetCurveValue(TEXT("CTRL_expressions_eyeBlinkL"));
+        if (Closure > PreviewBlinkPeak)
+        {
+            PreviewBlinkPeak = Closure;
+            PreviewName = TEXT("blink-preview.png");
+            FFileHelper::SaveStringToFile(FString::Printf(TEXT("{\"closure\":%.6f}"), Closure),
+                *FPaths::Combine(AuraDataDirectory(), TEXT("blink-preview.json")));
+        }
+    }
+    if (FParse::Param(FCommandLine::Get(), TEXT("AuraTransformationPreview")))
+    {
+        const auto* Wardrobe = GetOwner()->FindComponentByClass<UAuraWardrobeTransform>();
+        if (Wardrobe)
+        {
+            const bool Active = Wardrobe->IsTransforming();
+            const int32 Serial = Wardrobe->GetTransformationSerial();
+            if (Serial != PreviewSerial) { PreviewSerial = Serial; PreviewFrame = 0; }
+            if ((Active && PresentedFrames % 2 == 0) || (bPreviewTransforming && !Active))
+                PreviewName = FString::Printf(TEXT("outfit-%02d-%03d.png"), Serial, PreviewFrame++);
+            bPreviewTransforming = Active;
+            if (PreviewName.IsEmpty() && !Active && Serial >= 4 && PresentedFrames % 2 == 0 &&
+                ClothPreviewFrame < 120 && FParse::Param(FCommandLine::Get(), TEXT("AuraClothPreview")))
+                PreviewName = FString::Printf(TEXT("cloth-%03d.png"),ClothPreviewFrame++);
+        }
+    }
+    if (!PreviewName.IsEmpty())
+    {
+        TArray<FColor> StraightPixels;
+        StraightPixels.SetNumUninitialized(Pixels.Num());
+        for (int32 I = 0; I < Pixels.Num(); ++I)
+        {
+            const uint8* P = Native->Bytes + I * 4;
+            auto Straight = [P](uint8 Value) { return static_cast<uint8>(P[3] ? FMath::Min(255, int32(Value) * 255 / P[3]) : 0); };
+            StraightPixels[I] = FColor(Straight(P[2]), Straight(P[1]), Straight(P[0]), P[3]);
+        }
+        TArray64<uint8> PNG;
+        FImageUtils::PNGCompressImageArray(Native->Width, Native->Height, StraightPixels, PNG);
+        FFileHelper::SaveArrayToFile(PNG, *FPaths::Combine(AuraDataDirectory(), PreviewName));
+    }
     if (!bPresented && Opaque > 100 && Clear > Pixels.Num() / 2)
     {
-        ShowWindow(Native->Window, SW_SHOWNOACTIVATE);
+        if (!FParse::Param(FCommandLine::Get(), TEXT("AuraCaptureOnly"))) ShowWindow(Native->Window, SW_SHOWNOACTIVATE);
         if (GEngine && GEngine->GameViewport && GEngine->GameViewport->GetWindow())
             GEngine->GameViewport->GetWindow()->HideWindow();
         bPresented = true;

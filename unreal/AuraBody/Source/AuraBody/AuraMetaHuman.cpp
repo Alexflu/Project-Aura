@@ -1,9 +1,11 @@
 #include "AuraMetaHuman.h"
 #include "AuraAppearance.h"
 #include "AuraWardrobe.h"
+#include "AuraWardrobeTransform.h"
 #include "AuraBehaviorComponent.h"
 #include "AuraRigActor.h"
 #include "AuraPaths.h"
+#include "AuraPresenceMotion.h"
 #include "Animation/AnimInstanceProxy.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -40,9 +42,12 @@ public:
     float Curious = 0;
     float Concerned = 0;
     float Blink = 0;
-    float BlinkTime = 0;
+    FAuraMouthMotion MouthMotion;
+    FAuraBlinkMotion BlinkMotion;
     FVector2D EyeGaze = FVector2D::ZeroVector;
     bool bFace = false;
+    bool bStyledFace = false;
+    bool bIllustratedEyes = false;
 
     virtual void PreUpdate(UAnimInstance* Instance, float DeltaSeconds) override
     {
@@ -57,17 +62,14 @@ public:
             if (const AAuraRigActor* Driver = Cast<AAuraRigActor>(State->GetOwner()))
                 EyeGaze = FMath::Lerp(EyeGaze, Driver->GetEyeGazeDegrees(), 1.f - FMath::Exp(-14.f * DeltaSeconds));
         }
-        Jaw = Active ? State->MouthOpen : 0;
+        Jaw = MouthMotion.Update(Active ? State->MouthOpen : 0, DeltaSeconds, Active);
         // Blend expression changes; pause/input loss clears all facial activity.
         auto Blend = [Active, DeltaSeconds](float Current, float Target)
         { return Active ? FMath::Lerp(Current, Target, 1.f - FMath::Exp(-6.f * DeltaSeconds)) : 0.f; };
         Smile = Blend(Smile, Active && State->Expression == TEXT("happy") ? State->ExpressionIntensity : 0);
         Curious = Blend(Curious, Active && State->Expression == TEXT("curious") ? State->ExpressionIntensity : 0);
         Concerned = Blend(Concerned, Active && State->Expression == TEXT("concerned") ? State->ExpressionIntensity : 0);
-        if (Active) BlinkTime += DeltaSeconds;
-        else BlinkTime = 0;
-        const float BlinkPhase = FMath::Fmod(BlinkTime, 3.7f);
-        Blink = Active && BlinkPhase > 3.45f ? FMath::Sin((BlinkPhase - 3.45f) / .25f * PI) : 0;
+        Blink = BlinkMotion.Update(DeltaSeconds, Active);
         const USkeletalMesh* TargetMesh = GetSkelMeshComponent()->GetSkeletalMeshAsset();
         const USkinnedMeshComponent* Source = Anim->PoseSource;
         const USkeletalMesh* SourceMesh = Source ? Cast<USkeletalMesh>(Source->GetSkinnedAsset()) : nullptr;
@@ -80,6 +82,9 @@ public:
         {
             CachedSource = SourceMesh;
             CachedTarget = TargetMesh;
+            bStyledFace = bFace && TargetMesh->FindMorphTarget(TEXT("AuraStealthFace"));
+            bIllustratedEyes = bStyledFace && (TargetMesh->GetFName() == TEXT("SK_StealthFace_V3") ||
+                TargetMesh->GetFName() == TEXT("SK_StealthFace_V4"));
             SourceReference = SourceRef.GetRefBonePose();
             for (int32 I = 0; I < SourceReference.Num(); ++I)
             {
@@ -130,6 +135,7 @@ public:
         }
         if (bFace)
         {
+            if (bStyledFace) Output.Curve.Set(TEXT("AuraStealthFace"), 1.f);
             // MetaHuman's existing post-process RigLogic consumes these GUI curves.
             Output.Curve.Set(TEXT("CTRL_expressions_jawOpen"), Jaw);
             Output.Curve.Set(TEXT("CTRL_expressions_mouthCornerPullL"), Smile);
@@ -146,6 +152,14 @@ public:
             Output.Curve.Set(TEXT("CTRL_expressions_mouthCornerDepressR"), Concerned * .4f);
             Output.Curve.Set(TEXT("CTRL_expressions_eyeBlinkL"), Blink);
             Output.Curve.Set(TEXT("CTRL_expressions_eyeBlinkR"), Blink);
+            if (bIllustratedEyes)
+            {
+                // Use the existing lid rig for a slightly more open illustrated
+                // eye. Yield completely to the closing blink; no globe resizing.
+                const float OpenEye = .16f * FMath::Square(1.f - Blink);
+                Output.Curve.Set(TEXT("CTRL_expressions_eyeWidenL"), OpenEye);
+                Output.Curve.Set(TEXT("CTRL_expressions_eyeWidenR"), OpenEye);
+            }
             for (const TCHAR* Side : {TEXT("L"), TEXT("R")})
             {
                 auto EyeCurve = [&Output, Side](const TCHAR* Direction, float Value)
@@ -196,6 +210,8 @@ void UAuraMetaHuman::BeginPlay()
         return;
     }
     Driver->Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+    PrepareAuraWardrobeBody(Body);
+    PrepareAuraFace(Face);
     for (USkeletalMeshComponent* Mesh : {Body.Get(), Face.Get()})
     {
         Mesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
@@ -207,8 +223,12 @@ void UAuraMetaHuman::BeginPlay()
         Anim->bFace = Mesh == Face;
         Mesh->AddTickPrerequisiteComponent(Anim->PoseSource);
     }
-    ApplyAuraAppearance(Character);
     ApplyAuraWardrobe(Character, Body);
+    ApplyAuraAppearance(Character);
+    auto* Wardrobe = NewObject<UAuraWardrobeTransform>(Driver);
+    Driver->AddInstanceComponent(Wardrobe);
+    Wardrobe->Initialize(Character, Body, Driver->Behavior);
+    Wardrobe->RegisterComponent();
     Driver->Body->SetVisibility(false, false);
     AddTickPrerequisiteComponent(Face);
     bReady = true;
@@ -235,20 +255,22 @@ void UAuraMetaHuman::TickComponent(float Dt, ELevelTick TickType, FActorComponen
     Data->SetBoolField(TEXT("paused"), Driver->Behavior->bPaused);
     Data->SetNumberField(TEXT("mouth"), Driver->Behavior->MouthOpen);
     Data->SetNumberField(TEXT("jaw_curve"), Face->GetAnimInstance()->GetCurveValue(TEXT("CTRL_expressions_jawOpen")));
+    Data->SetStringField(TEXT("face_asset"), Face->GetSkeletalMeshAsset()->GetPathName());
+    Data->SetNumberField(TEXT("face_style_curve"), Face->GetAnimInstance()->GetCurveValue(TEXT("AuraStealthFace")));
     for (USkeletalMeshComponent* Mesh : {Body.Get(), Face.Get()})
     {
         const UAuraMetaHumanAnim* Anim = CastChecked<UAuraMetaHumanAnim>(Mesh->GetAnimInstance());
         Data->SetNumberField(Mesh == Body ? TEXT("body_pose_us") : TEXT("face_pose_us"), Anim->PoseUpdateUs);
         Data->SetNumberField(Mesh == Body ? TEXT("body_cache_builds") : TEXT("face_cache_builds"), Anim->RetargetCacheBuilds);
     }
-    for (const TCHAR* Bone : {TEXT("FACIAL_L_Eye"), TEXT("FACIAL_R_Eye")})
+    for (const TCHAR* Bone : {TEXT("FACIAL_L_Eye"), TEXT("FACIAL_R_Eye"), TEXT("FACIAL_L_EyelidUpperA")})
     {
         const FQuat Rotation = Face->GetSocketTransform(FName(Bone), RTS_ParentBoneSpace).GetRotation();
         TArray<TSharedPtr<FJsonValue>> Values;
         for (double Value : {Rotation.X, Rotation.Y, Rotation.Z, Rotation.W}) Values.Add(MakeShared<FJsonValueNumber>(Value));
-        Data->SetArrayField(Bone, Values);
+        Data->SetArrayField(FString(Bone) == TEXT("FACIAL_L_EyelidUpperA") ? TEXT("eyelid_upper_rotation") : Bone, Values);
     }
-    for (const TCHAR* Curve : {TEXT("browRaiseOuterL"), TEXT("mouthCornerPullL"), TEXT("mouthCornerDepressL"), TEXT("eyeBlinkL")})
+    for (const TCHAR* Curve : {TEXT("browRaiseOuterL"), TEXT("mouthCornerPullL"), TEXT("mouthCornerDepressL"), TEXT("eyeBlinkL"), TEXT("eyeWidenL")})
         Data->SetNumberField(Curve, Face->GetAnimInstance()->GetCurveValue(FName(*(FString(TEXT("CTRL_expressions_")) + Curve))));
     for (const TCHAR* Bone : {TEXT("FACIAL_L_LipCorner"), TEXT("FACIAL_L_EyelidUpperA")})
     {

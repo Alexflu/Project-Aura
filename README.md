@@ -19,7 +19,7 @@ MetaHuman. After the documented local setup, open `Launch Skeleton Zero.cmd`, or
 `Launch Aura MetaHuman Demo.cmd` for body movement and synthetic jaw animation.
 The body now blends locally installed Epic idle/walk animation clips with Aura's
 procedural gaze and gestures; foot planting and stride matching remain open.
-Audio lip sync and live conversation remain open. Follow the [3D roadmap](docs/roadmap.md) and
+Phoneme lip sync and a built-in conversational client remain open. Follow the [3D roadmap](docs/roadmap.md) and
 [behavior protocol](docs/behavior-protocol.md). The downloadable beta below is 2D.
 The separate `tools/unreal_speech.py --text "Hello"` prototype adds local Windows
 speech with volume-driven jaw motion; it does not yet produce phoneme lip sync.
@@ -28,7 +28,16 @@ speech with volume-driven jaw motion; it does not yet produce phoneme lip sync.
 setup, open **Launch Aura Desktop.cmd**. Aura appears in a transparent, always-on-top
 overlay. Drag the character to move her; use the control panel for local speech,
 pause and close. Right-clicking Aura also closes the session. This still uses the
-temporary MetaHuman appearance and requires the local Unreal installation.
+locally assembled MetaHuman rig and requires the local Unreal installation.
+
+Current source development adds the [Stealth Striker appearance study](docs/stealth-striker-source.md),
+restrained voice-driven mouth motion, grounded idle, and a dramatic transformation
+to Violet Mantle with body-colliding cloth. **Follow ChatGPT voice** follows that
+Windows application's output loudness; ChatGPT retains microphone and conversation
+control. See [voice setup and limits](docs/chatgpt-voice.md). Optional
+[task checkpoints](docs/task-memory.md) preserve progress across restarts.
+These source features are separate from the downloadable 2D beta; the copied
+MetaHuman assets are not included in GitHub.
 
 The beta includes a floating illustrated avatar, appearance customization, local speech and audio-driven mouth movement, equipment slots, visual spells, an optional narrated entrance/tutorial and a local MCP bridge. The entrance runs inside the program using the same renderer as the demo video.
 

@@ -19,6 +19,9 @@ PANEL, TEXT, MUTED, ACCENT = "#19212F", "#F0F1F8", "#A5B2C8", "#B6A0FF"
 class App:
     def __init__(self, root, store):
         self.root, self.store = root, store
+        from .continuity import ContinuityStore
+        self.memory = ContinuityStore(store.path)
+        self.memory_panel = None
         root.tk.call("tk", "scaling", 4 / 3)
         self.preview = None
         from .equipment import Inventory
@@ -107,6 +110,10 @@ class App:
         self.sync_look()
         self.poll()
         self.voice_poll()
+        if self.memory.settings()["enabled"]:
+            checkpoint = self.memory.resume()["checkpoint"]
+            if checkpoint and not self.model_library.warning:
+                self.status.set("Ready to resume: " + checkpoint["title"] + ". Open Your data > Task memory.")
 
     def label(self, parent, text, size=11, color=TEXT, bold=False):
         return tk.Label(parent, text=text, bg=parent.cget("bg"), fg=color,
@@ -348,6 +355,7 @@ class App:
         self.button(row, "Dock left", lambda: self.dock_avatar("left")).pack(side="left", padx=(0, 8))
         self.button(row, "Dock right", lambda: self.dock_avatar("right")).pack(side="left", padx=(0, 8))
         self.button(row, "Play entrance", self.entrance).pack(side="left")
+
 
     def refresh_audio_apps(self):
         from .app_audio import sessions, devices
@@ -855,9 +863,11 @@ class App:
         self.label(p, "Your preferences, your control.", size=17, bold=True).pack(anchor="w")
         self.paragraph(p, "Aura stores appearance, up to 20 previous looks, selected interests, activity counts, settings and up to 100 request records (including proposed speech text) on this computer. There is no telemetry, microphone recording or screen capture.")
         self.paragraph(p, "Data is not encrypted. Other programs running as you may read it. Sharing through MCP is off by default; when enabled, tool inputs and results may be processed by your connected provider.")
-        self.button(p, "Export my preferences", self.export).pack(anchor="w", pady=(0, 10))
+        self.button(p, "Task memory", self.open_memory).pack(anchor="w", pady=(0, 10))
+        self.paragraph(p, "Task memory can keep a summary, completed steps, next step and source-labelled notes across restarts. Local storage and AI sharing have separate controls. It does not automatically record chats.")
+        self.button(p, "Export my data", self.export).pack(anchor="w", pady=(0, 10))
         self.button(p, "Forget my data and reset Aura", self.forget).pack(anchor="w", pady=(0, 16))
-        self.paragraph(p, "Reset clears Aura's local preferences, history and request records, and disables the connection. Imported model artwork, tray visibility, exports, backups and information shared with another service are retained.")
+        self.paragraph(p, "Reset clears Aura's local preferences, history, request records and task memory, and disables the connection and memory sharing. Imported model artwork, tray visibility, exports, backups and information shared with another service are retained.")
         from .updater import enabled
         self.auto_updates = tk.BooleanVar(value=enabled())
         tk.Checkbutton(p, text="Check for updates when Aura opens", variable=self.auto_updates,
@@ -868,6 +878,13 @@ class App:
         path = self.paragraph(p, "Local data: " + str(self.store.path))
         path.configure(wraplength=490)
 
+    def open_memory(self):
+        if self.memory_panel and self.memory_panel.window.winfo_exists():
+            self.memory_panel.window.lift()
+            return
+        from .continuity_ui import MemoryPanel
+        self.memory_panel = MemoryPanel(self)
+
     def save_update_preference(self):
         from .updater import set_enabled
         set_enabled(self.auto_updates.get())
@@ -876,16 +893,19 @@ class App:
     def export(self):
         path = filedialog.asksaveasfilename(parent=self.root, title="Export Aura data", defaultextension=".json", initialfile="aura-preferences.json", filetypes=[("JSON", "*.json")])
         if path:
-            if Path(path).resolve() in (self.store.path.resolve(), self.inventory.path.resolve(), self.ui_preferences.path.resolve(), self.model_library.settings.resolve()):
+            if Path(path).resolve() in (self.store.path.resolve(), self.memory.path.resolve(), self.inventory.path.resolve(), self.ui_preferences.path.resolve(), self.model_library.settings.resolve()):
                 raise AuraError("Choose an export filename different from Aura's database.")
-            Path(path).write_text(json.dumps({"schema": 1, "preferences": self.store.read(), "equipment": {"items": self.inventory.custom, "equipped": self.inventory.equipped}}, indent=2), encoding="utf-8")
-            self.status.set("Preferences exported. Keep the file private if it contains personal interests.")
+            Path(path).write_text(json.dumps({"schema": 1, "preferences": self.store.read(), "equipment": {"items": self.inventory.custom, "equipped": self.inventory.equipped}, "continuity": self.memory.export()}, indent=2), encoding="utf-8")
+            self.status.set("Local data exported, including task memory. Keep the file private.")
 
     def forget(self):
-        if messagebox.askyesno("Reset Aura", "Clear local preferences, appearance history and queued requests? This cannot be undone.", parent=self.root):
+        if messagebox.askyesno("Reset Aura", "Clear local preferences, appearance history, queued requests and all task memory? This cannot be undone.", parent=self.root):
             self.stop_speech()
             self.speech_text.delete("1.0", "end")
             self.store.forget()
+            if self.memory_panel and self.memory_panel.window.winfo_exists():
+                self.memory_panel.window.destroy()
+            self.memory_panel = None
             self.clear_model()
             self.inventory.reset()
             self.refresh_equipment()

@@ -1,9 +1,191 @@
 # Aura appearance
 
 The approved direction is `aura/assets/approved-direction.png`: a stylized face,
-violet eyes, black hair with violet ends, tattoos, and black/grey tactical clothing
-with violet details. The assembled Ada MetaHuman is a temporary body, not a change
+violet eyes, black hair with violet ends, tattoos, and the far-right Stealth
+Striker's black halter crop, shorts, straps and boots with violet details.
+The assembled Ada MetaHuman is a temporary body, not a change
 to that direction.
+
+## Art and animation direction
+
+On November 26 the user added **Kill la Kill** as inspiration for the project's
+artwork and animation. The approved Stealth Striker image still defines Aura's
+identity, violet palette and outfit. Use the
+[official character reference](https://www.killlakill.com/character/) for studying
+angular silhouettes, graphic contrast and expressive poses. Our interpretation
+for Aura is an asymmetric swept fringe, distinct tapered hair sections, dark
+roots, clear violet tips, simplified facial shading and readable expressions.
+
+For future gesture authoring, use a brief anticipation, a decisive pose change,
+a short readable hold and a controlled return. Reserve the larger movements for
+deliberate gestures. Keep voice-driven mouth closure, quiet breathing, unequal
+blinks, pause and disconnect behavior intact. This direction does not mean the
+current runtime already has a new action-animation library or finished cel shading.
+
+The user also chose Senketsu's dramatic changes of shape and form as inspiration
+for apparel transitions. Treat an outfit change as a short transformation: an
+anticipation pose, panels/straps that expand and sweep around the body, a decisive
+new silhouette, then a settle. Violet seams and highlights provide continuity
+between outfits. The face, voice-driven mouth and speech connection should stay
+live throughout. The first working interpretation now transforms between Stealth
+Striker and Violet Mantle using continuously curling fabric, a split coat, curved
+shoulder armor and violet ribbon sweeps. V2 keeps cloth roots attached while free
+edges unroll, twist, ripple and settle. The loose coat now adds gravity, inertia
+and body collisions while preserving those authored transformations. The desktop outfit button drives it independently
+of speech and idle. See `docs/wardrobe.md` for controls and current limits.
+
+## Local face and solid hair study
+
+`tools/unreal_build_stealth_face_hair.py` authors a separate local face and solid
+hair mesh with UE Editor Python and GeometryScripting. Build the native editor
+module first. The face duplicates the assembled mesh with its skeleton, DNA,
+expression shapes, LODs and post-process animation class. `AuraStealthFace` adds a
+restrained chin/lower-face taper and nose refinement. It is stored in each LOD's
+mesh description so rebuilding/reloading does not discard the custom shape.
+The original face is untouched; runtime loading checks its rig before switching.
+
+The solid hair consists of layered tapered sections with an asymmetric fringe
+and outward side tips. It follows the existing head bone without a dithered groom
+shader. It has no independent hair physics. A quieter material highlight and
+violet tips move it toward the illustrated direction; its silhouette and facial
+proportions still need artist refinement.
+
+The selected local paths are `SK_StealthFace_V4` and `SM_StealthHair_V4` under
+`/Game/Aura/Appearance`. The November 27 V5 refinement is described below.
+Earlier V2 hair adds overlapping asymmetric fringe sections, fuller side layers
+and broader violet tips (92 tapered locks). Author that older version with
+`AURA_HAIR_VERSION=V2`; the earlier assets remain available.
+`[Aura.Appearance]` uses `FaceMesh` and `IllustratedHair` to select them.
+`-AuraIllustratedStudy` selects the first V1 pair for comparison;
+`-AuraHairStudy=V4` overrides its hair selection. `-AuraPortrait`
+provides a close inspection camera. `-AuraPreviewImage` writes an optional
+transparent `appearance-preview.png` in that launch's data folder after warmup.
+`-AuraOriginalFace` restores the assembled
+face; `-AuraOriginalHair` restores the assembled groom. Remove `IllustratedHair`
+to return to the configured messy bob. Missing assets retain the corresponding
+fallback. `-AuraOriginalMaterials` bypasses the runtime tint adjustments.
+
+The character blueprint creates dynamic materials, so face skin and eye styling
+use stable material slots. The face and exposed-body skin share a tint parameter;
+facial normal detail is reduced while expression controls remain active. The
+optional `FaceSkin=/Game/Aura/Appearance/M_StealthSkin_V5` selects a simpler skin
+shader with lightly softened baked facial features. Its rest-space neck mask
+removes the baked pale undershirt without editing the source texture or face.
+Rest height crosses the vertex/pixel boundary through a VertexInterpolator, and
+the material explicitly supports morph targets. This shader omits animated wrinkle
+textures and micro-normal detail; expression geometry, mouth, blinks and gaze
+still use the original rig. V3 softens facial color variation, adds restrained
+upper-lid definition and a small face-only fill so the far cheek remains readable
+in the stage's hard light. The illustrated skin disables the original peach-fuzz groom,
+whose cards otherwise form a dark stippled shell around the cheeks and reshaped
+jaw in transparent captures. Eyelashes remain; the earlier skin versions also
+retain the eyebrow groom.
+V4 further softens baked color variation and sharpens the lid liner.
+V5 adds the graphic brow/eye treatment described below.
+`-AuraSkinStudy=V5` previews it; remove `FaceSkin` to
+restore the original skin shader and tint. The
+local eye instances use the original eye shader's procedural color controls,
+because its baked iris branch bypasses those controls. Original iris materials,
+eye geometry and gaze bones are preserved. The local report is
+`Saved/Aura/stealth-face-hair-V2.json`. The copied face/DNA remain
+Epic-derived assets, ignored by Git and outside the repository's MIT license.
+
+### Face V2 and original tattoos
+
+`tools/unreal_build_stealth_face_tattoos.py` authors a new face and two separate
+skin materials using UE Editor Python. The V2 face tapers the jaw/chin, narrows
+the nose and reduces lip fullness. Its single reversible style morph is saved in
+every LOD mesh description. Eye sockets and the closing eyelids are protected
+from displacement; the neck, bone hierarchy, reference pose, DNA, expression
+controls and hair attachment are preserved. The runtime still validates the
+face before replacing the assembled asset. `-AuraFaceStudy=V2` previews it.
+
+`tools/stealth_tattoo_art.py` contains original tapered curves and crest shapes
+for the left shoulder/upper arm and a small matching waist mark. The generated
+SVG under `aura/assets/appearance/stealth-tattoo.svg` is a vector study;
+white cuts denote skin showing through the ink. Edit the Python curve definitions
+and rebuild to change the runtime ink; editing the SVG alone does not update it.
+The material evaluates the same
+curves on a cylindrical panel in the body's rest frame. It follows skinning and
+only replaces exposed-skin material slots, so the ink cannot float above the arm
+or project through a garment as a separate decal.
+
+`BodySkin=/Game/Aura/Appearance/M_StrikerTattooSkin_V4` selects the refined tattoo
+material; `-AuraTattooStudy=V3` previews it. The original `-AuraTattooStudy` flag
+still selects V1. Remove `BodySkin` to restore the V6 plain skin.
+The fitted V6 garments, transformations and cloth solver are unchanged. The
+manifest is `Saved/Aura/stealth-face-tattoos-V1.json`. This remains an intermediate
+interpretation of the approved face and ink, with further illustration and
+side/back fit refinement still useful. Pose and speech checks use synthetic
+input unless an active ChatGPT audio session is explicitly verified.
+
+### Face, hair and ink refinement V3
+
+`tools/unreal_build_stealth_refinement_v3.py` authors the previous separate assets.
+The face adds a modest lower-face shortening, jaw taper and nose refinement to
+V2, protecting the eyelids and neck with the same bounds. Its existing lid rig
+adds a small resting eye opening that fades completely during a blink; no eye
+globe or skeleton is resized. The V2 iris instances strengthen the violet color.
+Mouth, gaze, expressions and quiet idle retain their existing controls.
+
+Hair V3 replaces the earlier fringe with a sweep across the viewer's left eye,
+an open temple on the tattoo side, overlapping crown spikes and fuller violet
+underlayers around the ears. Its 74 solid tapered locks use near-black roots,
+violet ends and subtle directional highlights. The head socket and absence of
+independent hair physics are unchanged. Tattoo V2 adds eight finer contours and
+sharper edges to the same original shoulder/arm drawing and waist crest. Its
+rest-space mapping and exposed-skin material slots remain unchanged.
+
+The authoring manifest is `Saved/Aura/stealth-refinement-V3.json`; the vector study
+is `aura/assets/appearance/stealth-tattoo-v2.svg`. `-AuraFaceStudy=V3`,
+`-AuraHairStudy=V3`, `-AuraSkinStudy=V4` and `-AuraTattooStudy=V2` preview the set.
+`-AuraBlinkPreview` optionally captures the strongest closing blink after warmup
+to `blink-preview.png` with its closure value in JSON, using the real renderer.
+It is off in normal launches. This remains an intermediate interpretation: the
+underlying MetaHuman proportions and realistic facial features still differ
+from the illustration. Stealth Striker V6, outfit transformations, cloth physics
+and the ChatGPT output-audio follower are preserved.
+
+### Graphic face and layered hair refinement V4
+
+`tools/unreal_build_stealth_refinement_v4.py` authors the current set. Face V4
+further narrows the nose and lip planes, refines the jaw point and slightly lifts
+the mouth corners. The same two-centimeter displacement bound, eye/eyelid masks,
+neck protection and source expression rig remain. The resting eye opening and
+blink priority introduced in V3 are unchanged.
+
+FaceSkin V5 uses smoother facial color, lower tapered drawn brows and a restrained
+outer eyeliner wing, keeping added ink outside the folding lid. It replaces the
+noisy eyebrow groom only when this skin is loaded;
+the painted brows follow the face surface and expression bones. Eyelashes remain.
+Earlier skin versions keep their eyebrow groom. Hair V4 removes the thin parallel
+fringe accents, broadens overlapping clumps and adds unequal crown and temple
+layers (81 locks, 14,760 vertices). It retains the dark roots, purple ends and
+head attachment. Tattoo V3 gives the main ribbons more negative space and adds
+ten outer contours plus three interior cuts, using the same rest-space skin map.
+A radial bound keeps the arm projection from reaching the chest behind it.
+
+The manifest is `Saved/Aura/stealth-refinement-V4.json`, and its original vector
+study is `aura/assets/appearance/stealth-tattoo-v3.svg`. Preview with
+`-AuraFaceStudy=V4 -AuraHairStudy=V4 -AuraSkinStudy=V5 -AuraTattooStudy=V3`.
+All prior versions remain available. This is still an intermediate interpretation
+of the illustration, with remaining differences in facial proportions, shading,
+and hair silhouette. Outfit V6, the voice follower, mouth/idle controls,
+transformations and cloth solver are unchanged.
+
+### Volume and shading refinement V5
+
+The current `tools/unreal_build_stealth_refinement_v5.py` keeps Face V4 and its
+expression behavior. Hair V5 retains 81 locks, using rounder ten-sided sections,
+slight roll and varying fullness (18,162 vertices). FaceSkin V6 softens baked
+facial color and nose/lip shading while keeping the drawn brows and restrained
+outer eye wing. TattooSkin V4 preserves the bounded shoulder drawing and adds
+curling interior lines to a smaller waist crest. The SVG study now shows both.
+
+Preview with `-AuraFaceStudy=V4 -AuraHairStudy=V5 -AuraSkinStudy=V6
+-AuraTattooStudy=V4`. The manifest is `Saved/Aura/stealth-refinement-V5.json`.
+See [the source checkpoint](stealth-striker-source.md) for a native render,
+asset rebuild order, validation commands and distribution limits.
 
 ## First material pass
 
@@ -17,19 +199,49 @@ Launch Unreal with `-AuraOriginalMaterials` to inspect the unmodified preset.
 The parameter names were inspected on the locally assembled UE 5.6.1 asset.
 Missing parameters emit warnings rather than substituting unrelated materials.
 This is color direction only: baked iris texture affects the resulting tint, and
-different groom LODs and lighting can change the apparent saturation. The short
-coiled preset does not reproduce the illustration's distinct violet hair tips.
+different groom LODs and lighting can change the apparent saturation. The fallback
+messy bob uses near-black roots and stronger violet ends. Desktop rendering
+uses its fitted cards with denser opacity because the transparent capture does
+not accumulate temporal antialiasing. This remains an intermediate cut, not the
+illustration's finished spiky silhouette.
+
+## Mouth and quiet presence
+
+The November 26 motion pass keeps the approved purple-haired Stealth Striker
+artwork as the target and the assembled MetaHuman as a temporary body. The
+renderer maps the existing audio-level signal to at most 58% jaw opening, with
+a 35 ms attack and 65 ms release. Quiet gaps close smoothly; sustained silence
+fully closes the mouth. Pause or a lost producer clears it immediately. The
+ChatGPT audio follower and its stored opt-in are unchanged; this remains
+volume-driven animation, not phoneme recognition.
+
+A small additive upper-body layer uses a 4.8-second breathing cycle and head
+offsets below one degree per axis. It leaves root, pelvis and leg transforms to
+the existing authored clips, fades under walking and deliberate gestures, and
+settles during speech. Pausing holds the body pose. Blinks use unequal quiet
+intervals with a quick close and slower reopening.
+
+`Aura.Presence` native automation tests check mouth response, frame-rate
+independence and motion bounds. `tools/unreal_runtime_smoke.py --metahuman`
+checks evaluated bones/curves, silence, pause, gaze and reconnect behavior;
+`--offscreen` runs that stage without opening a window. These changes do not
+complete the final face, spiky hair, outfit detailing or tattoos.
 
 ## Next asset work, in order
 
 The [fitted wardrobe contract](wardrobe.md) describes importing full outfit parts
-and enabling them on the existing animated body. Epic Techwear is now locally
-fitted and assembled as a temporary reference. The separate garment loader
-preserves the assembled outfit when a supplied replacement is incompatible.
+and enabling them on the existing animated body. The November 26 local V6 study
+adds a fitted halter crop, shorts, thigh straps, gauntlets and platform boots with
+violet trim, a closer neckline, layered jewelry and more visible belt hardware.
+The original
+Techwear remains available as a fallback. The complete
+fitted body drives the new clothing without changing the mouth/idle layer or
+ChatGPT audio follower. Face and tattoo studies are now present; final illustration
+and texture polish remain unfinished.
 
-### Working hairstyle: fitted messy bob
+### Fallback hairstyle: fitted messy bob
 
-The current configured groom is Epic's `Hair_M_BobMessy`, fitted to Aura's existing
+The configured fallback groom is Epic's `Hair_M_BobMessy`, fitted to Aura's existing
 face. A local desktop check on 2026-09-15 showed a fuller outline and side-swept
 fringe compared with the previous layered groom. It remains an intermediate
 hairstyle: the illustrated spikes, violet tip definition and final shading are
@@ -75,8 +287,8 @@ establish final hair physics. Rebind and inspect after changing the face mesh.
 
 1. Replace the short coiled preset hair with the approved layered silhouette and
    violet ends. Keep compatible groom bindings or a properly skinned hair mesh.
-2. Build the fitted black tactical outfit, grey outerwear, straps and boots around
-   the existing body proportions. Reuse its skeleton and animation library.
+2. Refine the fitted Stealth Striker study, its straps, fabric detail and boots
+   around the existing body proportions. Reuse its skeleton and animation library.
 3. Refine facial proportions toward the illustration while retaining expression
    controls; then add the tattoo textures and accessories.
 

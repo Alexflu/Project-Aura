@@ -38,6 +38,7 @@ private:
     float NodWeight = 0;
     float NodTime = 0;
     float AttentiveWeight = 0;
+    float SpeakingWeight = 0;
     bool bWasNodding = false;
     bool bAuthoredPoseApplied = false;
     float GazeYaw = 0;

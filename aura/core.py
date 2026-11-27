@@ -98,6 +98,9 @@ class Store:
                 CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, look TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, kind TEXT NOT NULL,
                     payload TEXT NOT NULL, created REAL NOT NULL, status TEXT NOT NULL, result TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS desktop_preferences (id INTEGER PRIMARY KEY CHECK(id=1),
+                    follow_chatgpt_voice INTEGER NOT NULL CHECK(follow_chatgpt_voice IN (0,1)));
+                INSERT OR IGNORE INTO desktop_preferences VALUES(1, 0);
                 PRAGMA user_version=1;
             """)
             db.execute("INSERT OR IGNORE INTO state VALUES(1, ?)", (json.dumps(self.defaults()),))
@@ -139,6 +142,17 @@ class Store:
     def read(self):
         with self.connection() as db:
             return self._state(db)
+
+    def desktop_voice(self):
+        """Local-only opt-in; kept outside the version-1 shared state shape."""
+        with self.connection() as db:
+            return bool(db.execute("SELECT follow_chatgpt_voice FROM desktop_preferences WHERE id=1").fetchone()[0])
+
+    def set_desktop_voice(self, enabled):
+        if type(enabled) is not bool:
+            raise AuraError("Choose whether to follow ChatGPT voice.")
+        with self.connection() as db:
+            db.execute("UPDATE desktop_preferences SET follow_chatgpt_voice=? WHERE id=1", (int(enabled),))
 
     def _write(self, db, state):
         db.execute("UPDATE state SET value=? WHERE id=1", (json.dumps(state),))
@@ -227,6 +241,10 @@ class Store:
             self._write(db, self.defaults())
             db.execute("DELETE FROM history")
             db.execute("DELETE FROM requests")
+            db.execute("UPDATE desktop_preferences SET follow_chatgpt_voice=0 WHERE id=1")
+        from .continuity import ContinuityStore, memory_path
+        if memory_path(self.path).exists():
+            ContinuityStore(self.path).reset()
 
     def enqueue(self, kind, payload):
         if kind == "appearance":

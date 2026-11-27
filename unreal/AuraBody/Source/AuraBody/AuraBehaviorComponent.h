@@ -29,6 +29,7 @@ public:
     UPROPERTY(BlueprintReadOnly, Category="Aura") bool bPaused = false;
     UPROPERTY(BlueprintReadOnly, Category="Aura") bool bConnected = false;
     UPROPERTY(BlueprintReadOnly, Category="Aura") FString LastError = TEXT("Waiting for producer");
+    const FString& GetSessionId() const { return LastSession; }
 
     // Fired only for a new validated state or a transition to disconnected.
     UPROPERTY(BlueprintAssignable, Category="Aura") FAuraBehaviorUpdated OnBehaviorUpdated;

@@ -17,7 +17,7 @@ async def main():
             async with ClientSession(read,write) as client:
                 await client.initialize()
                 listing=await client.list_tools()
-                assert len(listing.tools)==6
+                assert len(listing.tools)==8
                 denied=await client.call_tool('aura_status',{})
                 assert denied.is_error
                 store.preferences([], 'violet',False,True,False,False)
@@ -30,6 +30,6 @@ async def main():
                 status=await client.call_tool('aura_request_status',{'request_id':request['request_id']})
                 assert json.loads(status.content[0].text)['status']=='submitted'
                 assert observed==[{'cue':'draw'}]
-    print('Portable MCP passed: six tools, disabled gate, queued cue, local approval, status round trip, clean exit.')
+    print('Portable MCP passed: eight tools, disabled gate, queued cue, local approval, status round trip, clean exit.')
 
 if __name__=='__main__':asyncio.run(main())

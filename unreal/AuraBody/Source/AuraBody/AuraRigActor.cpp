@@ -1,6 +1,7 @@
 #include "AuraRigActor.h"
 #include "AuraBehaviorComponent.h"
 #include "AuraPaths.h"
+#include "AuraPresenceMotion.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Animation/AnimSequence.h"
@@ -150,11 +151,16 @@ void AAuraRigActor::UpdatePose(float DeltaSeconds)
     bWasNodding = Nodding;
     const bool Attentive = Behavior->Posture == TEXT("attentive") || Behavior->Mode == TEXT("listening");
     AttentiveWeight = FMath::FInterpTo(AttentiveWeight, Attentive ? 1.f : 0.f, DeltaSeconds, 5);
+    SpeakingWeight = FMath::FInterpTo(SpeakingWeight, Behavior->Mode == TEXT("speaking") ? 1.f : 0.f, DeltaSeconds, 4);
     const FVector Look = GetActorTransform().InverseTransformPosition(StageOrigin + Behavior->GazeTargetCm) - FVector(0, 0, 160);
     GazeYaw = FMath::FInterpTo(GazeYaw, FMath::Clamp(static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Look.Y, Look.X))), -55.f, 55.f), DeltaSeconds, 4);
     GazePitch = FMath::FInterpTo(GazePitch, FMath::Clamp(static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Look.Z, Look.Size2D()))), -20.f, 25.f), DeltaSeconds, 4);
     const float Stride = FMath::Sin(MotionTime * 6) * WalkWeight;
     const float Breath = FMath::Sin(MotionTime * 1.8f);
+    // Keep the authored stance/foot contacts. Settle the small idle layer under
+    // deliberate cues and speech, instead of bobbing to every audio peak.
+    const FAuraIdleMotion Idle = FAuraIdleMotion::Sample(MotionTime,
+        (1.f - WalkWeight) * (1.f - .8f * WaveWeight) * (1.f - NodWeight) * (1.f - .45f * SpeakingWeight));
     for (int32 Index = 0; Index < BoneCount; ++Index)
     {
         const FName Name = BoneNames[Index];
@@ -172,11 +178,15 @@ void AAuraRigActor::UpdatePose(float DeltaSeconds)
         auto Rotate = [&Offset](FVector Axis, float Degrees)
         { Offset = FQuat(Axis, FMath::DegreesToRadians(Degrees)) * Offset; };
         // Mannequin mesh faces +Y before its -90-degree component rotation.
-        if (Name == TEXT("spine_01")) Rotate(FVector::XAxisVector, 4.f * AttentiveWeight + (UseAuthored ? 0.f : Breath * .7f));
+        if (Name == TEXT("spine_01")) Rotate(FVector::XAxisVector, 4.f * AttentiveWeight + (UseAuthored ? .2f * Idle.Breath : Breath * .7f));
+        if (Name == TEXT("spine_03")) Rotate(FVector::XAxisVector, .3f * Idle.Breath);
+        if (Name == TEXT("clavicle_l")) Rotate(FVector::YAxisVector, .18f * Idle.Breath);
+        if (Name == TEXT("clavicle_r")) Rotate(FVector::YAxisVector, -.18f * Idle.Breath);
         if (Name == TEXT("head"))
         {
-            Rotate(FVector::ZAxisVector, GazeYaw);
-            Rotate(FVector::XAxisVector, GazePitch + FMath::Sin(NodTime * 8) * 10 * NodWeight);
+            Rotate(FVector::ZAxisVector, GazeYaw + Idle.HeadYaw);
+            Rotate(FVector::XAxisVector, GazePitch + Idle.HeadPitch + FMath::Sin(NodTime * 8) * 10 * NodWeight);
+            Rotate(FVector::YAxisVector, Idle.HeadRoll);
         }
         if (!UseAuthored && Name == TEXT("thigh_l")) Rotate(FVector::XAxisVector, Stride * 22);
         if (!UseAuthored && Name == TEXT("thigh_r")) Rotate(FVector::XAxisVector, -Stride * 22);
@@ -253,8 +263,13 @@ void AAuraRigActor::RecordSample(float DeltaSeconds)
     if (bRigReady)
     {
         const int32 Head = Body->GetBoneIndex(TEXT("head"));
+        const FQuat HeadRotation = Body->BoneSpaceTransforms[Head].GetRotation();
+        TArray<TSharedPtr<FJsonValue>> HeadComponents;
+        for (double Value : {HeadRotation.X, HeadRotation.Y, HeadRotation.Z, HeadRotation.W})
+            HeadComponents.Add(MakeShared<FJsonValueNumber>(Value));
+        Data->SetArrayField(TEXT("head_local_rotation"), HeadComponents);
         Data->SetNumberField(TEXT("head_local_rotation_degrees"), FMath::RadiansToDegrees(
-            Body->BoneSpaceTransforms[Head].GetRotation().AngularDistance(ReferenceLocal[Head].GetRotation())));
+            HeadRotation.AngularDistance(ReferenceLocal[Head].GetRotation())));
         Data->SetNumberField(TEXT("right_hand_z"), Body->GetBoneLocationByName(TEXT("hand_r"), EBoneSpaces::WorldSpace).Z);
         Data->SetNumberField(TEXT("left_foot_z"), Body->GetBoneLocationByName(TEXT("foot_l"), EBoneSpaces::WorldSpace).Z);
         Data->SetNumberField(TEXT("pelvis_z"), Body->GetBoneLocationByName(TEXT("pelvis"), EBoneSpaces::WorldSpace).Z);

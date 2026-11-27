@@ -1,9 +1,51 @@
 # Fitted wardrobe assets
 
-The local installation now contains Epic Techwear fitted and assembled onto the
-existing Aura MetaHuman. It is a temporary jacket/trousers/shoes reference, not the
-approved final design. The runtime also accepts up to eight fitted skeletal garment
-parts without changing the animation adapter.
+The November 26 local Stealth Striker study replaces the Techwear silhouette with
+a black halter crop, fitted shorts, thigh straps, fingerless gauntlets and platform
+boots, with violet seams and metal buckles. It follows the far-right character in
+`aura/assets/approved-direction.png`. It is a fitted design study, not final art.
+
+## Stealth Striker study
+
+`tools/unreal_build_stealth_striker.py` builds two local skeletal meshes under
+`/Game/Aura/Wardrobe/StealthStriker`. Run it inside UE 5.6 Editor Python with the
+GeometryScripting plugin enabled, after compiling the Aura editor module. The
+default output version is V4; select V6 with `AURA_STRIKER_VERSION=V6`. It refuses
+existing meshes to preserve local edits. V5 joins the adjacent loft rings before
+computing normals, smoothing the collar/yoke, straps and boots, and uses a darker
+fabric with restrained highlights. V6 replaces the broad shoulder yoke with a
+fitted halter, slices its diagonal armholes for clean edges, and adds layered
+chains, a forward-facing violet pendant, waist hardware, hip clasps and boot
+laces. The neck section follows the original face surface and transfers its
+weights to the fitted body. Use the matching V2-or-later face skin material to remove
+the baked neck undershirt; V6 body skin also clears the warm pale armhole texels.
+V4 and V5 remain available.
+Close the desktop renderer before updating material assets it has loaded.
+
+The optional `BodySkin` appearance selection adds original shoulder/upper-arm
+and waist tattoos to the V6 exposed-skin slots. It does not replace the garment
+meshes or alter their weights, transformations or cloth physics. See
+`docs/appearance.md` for the separate face and ink authoring workflow.
+
+The script recovers the complete body from the assembled character's fitted DNA;
+it does not apply another body preset or refit the character. The assembled body
+had clothing-hidden triangles stripped, so merely hiding Techwear exposed holes.
+`SK_FittedBodyReference` retains the same bone names, parents and rest proportions.
+The runtime validates the reference and every garment before switching. The
+complete reference drives the existing animation at LOD0 while its rendered
+surface is hidden; the fitted surface supplies clothing and exposed skin.
+
+The separate skin material masks neutral grey underwear in the original texture
+without editing that texture. Horizontal clothing boundaries split mesh triangles
+at their hems. Details receive weights from the fitted body. The local provenance
+report is `Saved/Aura/stealth-striker-V6.json`; generated assets remain under Epic's
+terms and are ignored by Git. They are not included under the source MIT license.
+The source script alone is insufficient without the installed MetaHuman assets.
+
+The configured V6 pair uses `ReplacesBodySurface=True`. `-AuraOriginalOutfit`
+restores the assembled Techwear for comparison. Missing or incompatible assets
+retain the original outfit. `-AuraWardrobeStudy=V6` previews the local pair before
+saving a selection. Keep the fitted reference alongside both garment assets.
 
 ## Optional fitting reference: Epic Techwear
 
@@ -79,8 +121,8 @@ names, parents and local rest transforms. Garments may omit unused branches, but
 must keep the parent chain of each retained bone. Do not substitute an arbitrary
 MetaHuman body size or assume matching bone names are enough.
 
-The first target is a complete outfit matching the reference: fitted black top,
-grey tactical trousers, substantial boots, straps and violet accents. Import the
+The target is the approved Stealth Striker: fitted black halter crop and shorts,
+thigh straps, substantial boots and violet accents. Import the
 parts as skeletal meshes under `/Game/Aura/Wardrobe` with their materials. Record
 the creator, source, license and any redistribution limits beside the local asset
 manifest. The source code's MIT license does not cover third-party art.
@@ -100,15 +142,107 @@ assembled `SkeletalMesh` outfit component is hidden. Failure retains the origina
 outfit and logs the rejected asset and reason. `-AuraOriginalOutfit` bypasses the
 replacement. Clear the config array to return to the default permanently.
 
+## Violet Mantle transformation study
+
+The desktop controls now include **Transform to Violet Mantle** and **Return to
+Stealth Striker**. A 3.2 second sequence charges violet ribbons, curls and unfurls
+seven clothing modules, reveals the new silhouette, then settles. V2 adds curved
+layered shoulder shells, tapered lapels, narrow violet piping and shaped split
+coat hems. The fabric rolls out from the waist and twists around the hips; its
+attachment edge stays pinned. The original Stealth Striker stays underneath.
+The sequence uses a smooth acceleration/deceleration curve and ends with subtle
+free-edge flutter, independently of the character's existing idle motion.
+
+`tools/unreal_build_mantle_v2.py` creates subdivided meshes and materials in
+`/Game/Aura/Wardrobe/MantleV2/`, refusing to overwrite existing meshes. V1 assets
+and their authoring script are preserved. Run it in Unreal Editor Python with
+GeometryScripting after building the native module. Generated assets remain local.
+Root-to-hem UV coordinates guide deformation of 4,295 garment vertices at runtime.
+The enabled ProceduralMeshComponent plugin supplies mutable mesh sections;
+`UAuraWardrobeTransform` attaches them to the fitted bones and owns their animation
+clock. `AuraGarmentDeform.h` defines the authored curls, twists, shoulder folding,
+traveling ripples. Normals are rebuilt in linear time as surfaces bend.
+This does not change the body/face mesh, expression curves,
+audio follower or the 17-field behavior snapshot. Normal launches start in Stealth
+Striker; selecting an outfit is not persisted yet.
+
+### Cloth physics and body contact
+
+`AuraClothPhysics.h` adds a position-based cloth solver to the two loose coat
+panels. Its 714 particles have velocity, gravity, damping, low ambient air force,
+stretch/shear/bend constraints and maximum-distance limits. The waist rows stay
+attached. Simulation occurs in world space so the fabric reacts to movement and
+keeps momentum; rendered vertices interpolate physical offsets from the lattice.
+The earlier imposed idle flutter is disabled when physics is available.
+
+The 3.2 second transformation remains the guide surface. Constraints follow its
+changing lengths and stronger guide influence during the reveal preserves the
+dramatic curls without discarding physical secondary motion. Steps are subdivided
+to at most 1/120 second, with a bounded six-substep budget and capped catch-up time.
+Pause freezes both the transformation and physical vertex positions. Disconnect
+and reconnect reset momentum, and large teleports reset the cloth near its current
+guide rather than stretching it across the scene.
+
+Body collision uses the original assembled character's fitted physics asset,
+`PHYS_AuraPrototype_Ada`, with 21 bone-following sphere/capsule shapes and an extra
+0.8 cm clearance. Moving collision shapes are interpolated across substeps.
+Both simulated particles and the actual mantle render vertices are projected
+outside the proxies, including attached collar/shoulder/waist pieces during a
+transformation. Bounding-box rejection avoids expensive checks against distant
+body parts. If opposing joint normals trap sequential projection, a bounded
+direction search verifies an exit outside the union of the nearby shapes.
+
+The status file reports physics availability, particles, colliders, contacts,
+remaining proxy penetration, physical offsets, mean speed, resets and substeps.
+If the fitted physics asset or cloth lattice is unavailable, the authored
+transformation remains available and `cloth_physics` reports false; that fallback
+does not count as a successful physics verification.
+
+Pause freezes an active transformation. Disconnect cancels it and returns to the
+last completed outfit. Duplicate requests are ignored, concurrent requests are
+rejected without resetting the clock, and requests from another behavior session
+are rejected. Startup requests left on disk are ignored. Missing assets or the
+original-outfit fallback disable the control while leaving the avatar available.
+
+The separate `wardrobe-request.json` channel contains `version: 1`, a unique `id`,
+the active behavior `session`, and `target: "stealth" | "mantle"`. The native
+`wardrobe-status.json` reports availability, phase, progress, current/target
+outfits and the request outcome. A partial or missing wardrobe status cannot
+interrupt audio. The controls serialize clicks while a request is pending.
+
+Validation: `Aura.Wardrobe.Transformation` checks clock boundaries, pause,
+disconnect, reverse and independent mouth response. `Aura.Wardrobe.ContinuousFabric`
+checks pinned roots, continuous vertex movement and the finished fit bounds.
+`tools/unreal_outfit_smoke.py`
+exercises the real rendered character, including session/duplicate guards, mouth
+bones, quiet idle, blinking, both outfit directions, actual deformation signatures,
+physical drape, body contacts during walking/waving, recovery from a stage
+teleport, and frozen fabric on pause. `Aura.Wardrobe.ClothDynamics` and
+`Aura.Wardrobe.ClothBodyCollision` test gravity, frame-rate stability, pinning,
+pause, teleport recovery and moving-body collision. Its optional frame capture
+uses the actual transparent overlay pixels. `-AuraTransformationPreview` records
+each transition; `-AuraClothPreview` also captures the later motion exercise;
+`-AuraCaptureOnly` keeps that test overlay hidden.
+
 ## Current limits
 
+Violet Mantle combines authored transformation motion with physical coat panels
+and body collision. Collision uses fitted proxies rather than every skin triangle;
+cloth self-collision, collisions with arbitrary desktop objects and extreme-pose
+fit guarantees remain unsupported. No transformation body pose or automatic outfit
+persistence is added. Voice
+tests use synthetic levels unless a live ChatGPT audio session is explicitly
+reported; this feature does not add microphone capture or phoneme-based lip sync.
+
 This is a complete-outfit replacement, not separate top/bottom switching. Parts
-follow the body's pose through Unreal's leader-pose mechanism; extra cloth bones,
-independent cloth simulation and automatic body masking are unsupported. Fit the
+in the fitted base outfit follow the body's pose through Unreal's leader-pose
+mechanism. The mantle uses attached procedural surfaces and its own coat solver;
+extra cloth bones and automatic body masking are unsupported. Fit the
 geometry to prevent skin clipping and inspect shoulders, hips and knees in motion
 before enabling an outfit. Rig compatibility alone does not establish visual fit,
 material quality, weight quality or readiness for distribution.
 
 The focused native check `Aura.Wardrobe.RigCompatibility` covers a fitted rig and
 rejects foreign bones, changed proportions, changed parents and empty skeletons.
-A real imported tactical garment remains necessary for end-to-end outfit signoff.
+The local procedural study still needs artist refinement, side/back and extreme
+pose inspection, and finished texture detail before final outfit signoff.

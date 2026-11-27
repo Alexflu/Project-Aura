@@ -51,7 +51,7 @@ void AAuraStageMode::BeginPlay()
     Fill->GetLightComponent()->SetIntensity(1);
     APointLight* Front = World->SpawnActor<APointLight>(FVector(300, 250, 230), FRotator::ZeroRotator);
     Front->GetLightComponent()->SetMobility(EComponentMobility::Movable);
-    Front->GetLightComponent()->SetIntensity(16000);
+    Front->GetLightComponent()->SetIntensity(Desktop ? 40000 : 16000);
     Front->PointLightComponent->SetAttenuationRadius(1000);
     ACameraActor* Camera = World->SpawnActor<ACameraActor>();
     // Present the face from the same side as the authored gaze target.

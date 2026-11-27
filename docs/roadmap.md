@@ -2,6 +2,15 @@
 
 These are scope milestones, not delivery dates. See the [beta plan and contingency register](beta-plan.md).
 
+## Current continuity milestone
+
+The November 26 milestone added [task memory and restart continuity](task-memory.md):
+record a stronger capability baseline, preserve source-labelled progress and the
+next step, and verify recovery through a new process. The local checkpoint store, desktop controls
+and MCP interface implement the first slice; models still need to call the tools.
+The desktop now follows ChatGPT output loudness; a built-in conversational client
+and renderer integration with perception remain separate follow-up work.
+
 ## Current priority: embodied 3D Aura
 
 This ordering supersedes the older numbered milestones below for new embodiment
@@ -33,6 +42,24 @@ polish or repeated broad tests without a relevant change.
    polish before continuing host integration.
 6. **Polish/performance:** asset provenance, profiling, reduced motion/accessibility,
    packaging and clean-machine tests. High-fidelity assets follow the working loop.
+
+## Planned music and karaoke
+
+Requested by the user on November 26, 2026; these are future features, not current
+capabilities of the voice follower:
+
+- **Karaoke singing:** selected accompaniment, timed lyrics, singing vocals and
+  mouth animation synchronized to actual playback, with pause, seek and stop.
+  A singing-capable audio source still needs to be selected and integrated.
+- **Music-responsive presence:** react appropriately to the selected music's
+  beat, intensity and mood, with restrained idle responses and more expressive
+  movement when invited. Distinguish music from conversational speech.
+- **Shared audio behavior:** keep voice conversation, music reaction and karaoke
+  coordinated so they do not compete for mouth animation or talk over one another.
+  Preserve explicit source selection, pause and interruption controls.
+
+The current ChatGPT output-level follower does not recognize songs, infer their
+mood, track beats, display timed lyrics or generate singing.
 
 ## Earlier beta milestones (historical)
 

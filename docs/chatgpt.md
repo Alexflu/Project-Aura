@@ -16,8 +16,18 @@ Restart or refresh the client's Aura server after upgrading. Expected tools:
 - aura_propose_cue
 - aura_request_notepad
 - aura_request_status
+- aura_resume_context
+- aura_save_checkpoint
 
 No tool can approve a request. Appearance, speech/mood, visual cues and the Notepad demo enter the local review queue. Pause cancels pending requests. `submitted` means an action started, not that a performance or task completed. Cast/reveal require compatible equipped items.
+
+The two task-memory tools use separate local opt-in under Your data > Task memory.
+Once enabled and shared, a client can read resume context and save structured
+checkpoints directly; they never execute actions. Both are blocked by Pause or a
+disabled connection. See [task memory](task-memory.md) for revision handling,
+source labels, retention and restart verification. Refresh a client still using
+the older bridge so it discovers these tools. Saving a checkpoint alone does not
+make it appear in a different, unconfigured ChatGPT conversation.
 
 The stdio bridge opens no inbound network port. This configuration is for a local desktop client with stdio support. A web/cloud client needs its own supported connection mechanism, which this package does not configure. No ChatGPT cookies, passwords or API keys are collected by Aura.
 
