@@ -42,7 +42,7 @@ bool LoadWardrobe(USkeletalMeshComponent* Body, TArray<USkeletalMesh*>& Assets, 
     // A bounded local preview can be inspected before changing the saved outfit.
     FString Study;
     if (FParse::Value(FCommandLine::Get(), TEXT("AuraWardrobeStudy="), Study) &&
-        (Study == TEXT("V1") || Study == TEXT("V2") || Study == TEXT("V3") || Study == TEXT("V4") || Study == TEXT("V5") || Study == TEXT("V6") || Study == TEXT("V7") || Study == TEXT("V8") || Study == TEXT("V9")))
+        (Study == TEXT("V1") || Study == TEXT("V2") || Study == TEXT("V3") || Study == TEXT("V4") || Study == TEXT("V5") || Study == TEXT("V6") || Study == TEXT("V7") || Study == TEXT("V8") || Study == TEXT("V9") || Study == TEXT("V10")))
     {
         Paths = {FString(TEXT("/Game/Aura/Wardrobe/StealthStriker/SK_StrikerSurface_")) + Study,
                  FString(TEXT("/Game/Aura/Wardrobe/StealthStriker/SK_StrikerDetails_")) + Study};

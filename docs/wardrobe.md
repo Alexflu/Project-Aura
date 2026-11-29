@@ -42,9 +42,9 @@ report is `Saved/Aura/stealth-striker-V6.json`; generated assets remain under Ep
 terms and are ignored by Git. They are not included under the source MIT license.
 The source script alone is insufficient without the installed MetaHuman assets.
 
-The V9 pair uses `ReplacesBodySurface=True`. `-AuraOriginalOutfit`
+The selected V10 pair uses `ReplacesBodySurface=True`. `-AuraOriginalOutfit`
 restores the assembled Techwear for comparison. Missing or incompatible assets
-retain the original outfit. `-AuraWardrobeStudy=V9` previews the local pair before
+retain the original outfit. `-AuraWardrobeStudy=V10` previews the local pair before
 saving a selection. Keep the fitted reference alongside both garment assets.
 
 ### Continuous violet seams V7
@@ -134,6 +134,51 @@ conversation checks passed again after the abdomen correction, including both
 outfit transitions during speech and zero sampled body-proxy penetration.
 These sampled views and the construction checks do not establish all-pose
 clearance or final artwork quality.
+
+### Angular panels, violet straps and faceted pendant V10
+
+`tools/unreal_build_stealth_crop_detail.py` authors `SK_StrikerSurface_V10` and
+`SK_StrikerDetails_V10` under `/Game/Aura/Wardrobe/StealthStriker`, after the
+accepted V9 pair. The original geometry helpers are in
+`tools/stealth_crop_detail_geometry.py`. Existing V9 assets remain available.
+
+The fabric shader adds four-sided violet outlines and restrained plum insets
+inside the fitted halter, with seams leading toward the raised hem. A new
+leather shader aligns the layered dark edge, satin center and upper welt with
+the 116–118 cm band. The hanging straps gain violet faces with black borders;
+their buckles and rivets remain separate metal geometry.
+
+The surface mesh is an exact geometry duplicate of V9. The detail edit removes
+only the old pendant's six triangles, replacing them with a small closed kite
+(16 triangles), flat facet normals and a thin metal setting (32 triangles).
+The replacement is confined to the sternum region. The chain and its attachment,
+crop band, straps, neck and remaining hardware stay intact. New pendant vertices
+receive weights from the same fitted body. The 342-bone hierarchy and rest
+transforms, skin slot and TattooSkin V10 abdomen cleanup are retained.
+
+The V10 material slots are:
+
+| Slot | Surface | Details |
+| --- | --- | --- |
+| 0 | Existing skin, with runtime tattoo override | Existing skin |
+| 1 | `M_StrikerAngularPanels_V10` | `M_StrikerAngularPanels_V10` |
+| 2 | `M_StrikerCropLeather_V10` | `M_StrikerCropLeather_V10` |
+| 3 | `M_StrikerAngularPanels_V10` | `M_StrikerVioletTrim_V8` |
+| 4 | `M_StrikerBrushedMetal_V8` | `M_StrikerBrushedMetal_V8` |
+
+The author refuses existing destinations and unexpected source material layouts.
+It checks unchanged surface geometry, the bounded pendant replacement, saved
+detail topology, fitted bone rest transforms, normalized weights and source
+package hashes. The manifest is `Saved/Aura/stealth-crop-detail-V10.json`, with
+author/helper hashes and the material-slot mapping.
+
+Preview with `-AuraWardrobeStudy=V10`; use `-AuraWardrobeStudy=V9` for the tested
+previous crop, or restore both V9 garment paths in `DefaultGame.ini`. The native
+bust was inspected for panel placement, band/strap finishes and the pendant.
+All 25 outfit/cloth and 12 conversation checks passed, including both outfit
+transitions during speech and zero sampled body-proxy penetration. Mantle V2 and its
+714-particle cloth solver remain unchanged; the fitted straps still follow body
+skinning rather than an independent strap simulation.
 
 ## Optional fitting reference: Epic Techwear
 

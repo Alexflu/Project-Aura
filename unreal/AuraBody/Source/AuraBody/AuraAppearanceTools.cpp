@@ -39,7 +39,7 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
 {
 #if WITH_EDITOR
     // Never author into an assembled or third-party asset.
-    if ((StyleVersion < 1 || StyleVersion > 9) || !FaceCopy || !FaceCopy->GetPathName().StartsWith(TEXT("/Game/Aura/Appearance/")) ||
+    if ((StyleVersion < 1 || StyleVersion > 10) || !FaceCopy || !FaceCopy->GetPathName().StartsWith(TEXT("/Game/Aura/Appearance/")) ||
         FaceCopy->FindMorphTarget(TEXT("AuraStealthFace"))) return false;
     if (FaceCopy->GetRefSkeleton().FindBoneIndex(TEXT("FACIAL_C_Jaw")) == INDEX_NONE) return false;
     for (int32 LOD = 0; LOD < FaceCopy->GetLODNum(); ++LOD)
@@ -161,6 +161,16 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
                     const float ChinTip = Bell(P.Z, 152.8f, 1.6f) * Bell(P.X, 0.f, 3.f) * Front * FaceOnly;
                     Delta.X -= P.X * .16f * ChinTip;
                     Delta.X -= P.X * .06f * Lips * EyeSafe;
+                }
+                if (StyleVersion >= 10)
+                {
+                    // Quiet the rounded lower-cheek and lip projection while
+                    // keeping the eye fit, chin height and jaw controls intact.
+                    const float LowerCheek = Bell(FMath::Abs(P.X), 5.6f, 2.1f) *
+                        Bell(P.Z, 158.9f, 2.1f) * Front * FaceOnly * EyeSafe;
+                    Delta.X -= P.X * .045f * LowerCheek;
+                    Delta.Y -= .18f * LowerCheek;
+                    Delta.Y -= .10f * Lips * EyeSafe;
                 }
                 if (StyleVersion >= 7)
                 {
