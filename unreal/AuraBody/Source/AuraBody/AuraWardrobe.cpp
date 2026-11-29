@@ -1,6 +1,7 @@
 #include "AuraWardrobe.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Materials/MaterialInterface.h"
 #include "GameFramework/Actor.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/CommandLine.h"
@@ -41,7 +42,7 @@ bool LoadWardrobe(USkeletalMeshComponent* Body, TArray<USkeletalMesh*>& Assets, 
     // A bounded local preview can be inspected before changing the saved outfit.
     FString Study;
     if (FParse::Value(FCommandLine::Get(), TEXT("AuraWardrobeStudy="), Study) &&
-        (Study == TEXT("V1") || Study == TEXT("V2") || Study == TEXT("V3") || Study == TEXT("V4") || Study == TEXT("V5") || Study == TEXT("V6")))
+        (Study == TEXT("V1") || Study == TEXT("V2") || Study == TEXT("V3") || Study == TEXT("V4") || Study == TEXT("V5") || Study == TEXT("V6") || Study == TEXT("V7")))
     {
         Paths = {FString(TEXT("/Game/Aura/Wardrobe/StealthStriker/SK_StrikerSurface_")) + Study,
                  FString(TEXT("/Game/Aura/Wardrobe/StealthStriker/SK_StrikerDetails_")) + Study};
@@ -108,6 +109,9 @@ void ApplyAuraWardrobe(AActor* Character, USkeletalMeshComponent* Body)
         if (bReplacesBodySurface) Part->SetForcedLOD(1);
         Part->SetLeaderPoseComponent(Body);
         Part->RegisterComponent();
+        for (int32 Slot = 0; Slot < Part->GetNumMaterials(); ++Slot)
+            if (const auto* Material = Part->GetMaterial(Slot))
+                UE_LOG(LogTemp, Display, TEXT("Aura wardrobe: garment %s material %d: %s"), *Mesh->GetName(), Slot, *Material->GetName());
     }
     for (USkeletalMeshComponent* Component : Existing)
     {

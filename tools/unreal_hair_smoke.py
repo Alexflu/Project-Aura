@@ -20,7 +20,7 @@ def main():
     checks=[]
     command=launch_command(installed_engine(),True)+[
         '-Unattended','-RenderOffscreen','-AuraDesktop','-AuraCaptureOnly','-AuraPortrait',
-        '-AuraPreviewImage','-AuraHairPreview','-AuraTelemetry','-AuraWardrobeStudy=V6',
+        '-AuraPreviewImage','-AuraHairPreview','-AuraTelemetry','-AuraWardrobeStudy=V7',
         '-AuraHairStudy=V8','-AuraFaceStudy=V5','-AuraSkinStudy=V8','-AuraTattooStudy=V6',
         f'-AuraDataDir={folder}','-abslog='+str(folder/'renderer.log')]
     with (folder/'console.log').open('w') as output:

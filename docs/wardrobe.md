@@ -42,10 +42,25 @@ report is `Saved/Aura/stealth-striker-V6.json`; generated assets remain under Ep
 terms and are ignored by Git. They are not included under the source MIT license.
 The source script alone is insufficient without the installed MetaHuman assets.
 
-The configured V6 pair uses `ReplacesBodySurface=True`. `-AuraOriginalOutfit`
+The configured V7 pair uses `ReplacesBodySurface=True`. `-AuraOriginalOutfit`
 restores the assembled Techwear for comparison. Missing or incompatible assets
-retain the original outfit. `-AuraWardrobeStudy=V6` previews the local pair before
+retain the original outfit. `-AuraWardrobeStudy=V7` previews the local pair before
 saving a selection. Keep the fitted reference alongside both garment assets.
+
+### Continuous violet seams V7
+
+`tools/unreal_build_stealth_seams.py` creates separate copies of the V6 surface
+and details, preserving geometry, skin weights, skin, straps and hardware.
+The surface's fabric and former violet-triangle slots use one material that
+evaluates a narrow antialiased line in the mesh's rest frame. This removes the
+large jagged color patches along the crop and thigh-high seams while letting
+the trim follow every pose. The detail mesh keeps its original violet accents.
+The author script checks the source slot layout and verifies material assignment;
+runtime tests verify that both intended slots load the new shader.
+
+Run it after authoring outfit V6. Its manifest is `Saved/Aura/stealth-seams-V7.json`.
+The fitted reference, tattoos, transformations, cloth proxies and coat solver are
+unchanged. The earlier V6 pair remains available with `-AuraWardrobeStudy=V6`.
 
 ## Optional fitting reference: Epic Techwear
 

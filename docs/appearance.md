@@ -13,6 +13,10 @@ expressive and attentive, with clear listening and speaking cues. The approved
 Stealth Striker artwork remains Aura's identity and visual target. This direction
 does not imply capabilities beyond the connected voice and companion systems.
 
+The selected outfit V7 preserves the fitted V6 geometry and replaces the crop
+and stocking seams' jagged color patches with narrow continuous violet lines.
+See [wardrobe](wardrobe.md) for the material authoring step and rollback option.
+
 On November 26 the user added **Kill la Kill** as inspiration for the project's
 artwork and animation. The approved Stealth Striker image still defines Aura's
 identity, violet palette and outfit. Use the

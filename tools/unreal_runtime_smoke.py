@@ -38,7 +38,7 @@ def main():
     parser.add_argument("--hair-study", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8"), help="Check a separate head-attached hairstyle")
     parser.add_argument("--tattoo-version", choices=("V1", "V2", "V3", "V4", "V5", "V6"), help="Check a versioned ink material")
     parser.add_argument("--tattoo-study", action="store_true", help="Check the local skin-bound ink material")
-    parser.add_argument("--wardrobe-study", choices=("V1", "V2", "V3", "V4", "V5", "V6"), help="Check a local fitted outfit before activating it")
+    parser.add_argument("--wardrobe-study", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7"), help="Check a local fitted outfit before activating it")
     parser.add_argument("--rebuild-retarget-cache", action="store_true", help="Development comparison: rebuild skeleton mappings every frame")
     parser.add_argument("--performance-seconds", type=int, default=0, choices=range(0, 61), metavar="0..60",
                         help="Additional connected idle measurement after behavior checks")

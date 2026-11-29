@@ -25,7 +25,7 @@ def main():
     write_snapshot(folder/'wardrobe-request.json', dict(version=1, id='leftover', session=controller.session, target='mantle'))
     command = launch_command(installed_engine(), True) + ['-Unattended', '-RenderOffscreen', '-AuraDesktop',
         '-AuraCaptureOnly', '-AuraPreviewImage', '-AuraTransformationPreview', '-AuraClothPreview',
-        '-AuraWardrobeStudy=V6', '-AuraHairStudy=V8', '-AuraFaceStudy=V5', '-AuraSkinStudy=V8',
+        '-AuraWardrobeStudy=V7', '-AuraHairStudy=V8', '-AuraFaceStudy=V5', '-AuraSkinStudy=V8',
         '-AuraTattooStudy=V6', '-AuraTelemetry', f'-AuraDataDir={folder}',
         '-abslog='+str(folder/'renderer.log')]
     with (folder/'console.log').open('w') as output:
@@ -64,6 +64,7 @@ def main():
             assert 'SM_StealthHair_V8 attached to head' in render_log
             assert 'omitted eyebrow groom for illustrated skin' in render_log
             assert 'bounded secondary motion ready' in render_log
+            assert all('garment SK_StrikerSurface_V7 material '+str(slot)+': M_StrikerContinuousSeams_V7' in render_log for slot in (1,3))
             assert all('selected eye material MI_StealthEye_'+side+'_V3' in render_log for side in ('L','R'))
             checks.append('refined_hair_and_materials_loaded_without_shader_fallback')
             assert state['outfit'] == 'stealth' and state['serial'] == 0 and state['visible_parts'] == 0
