@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from aura.embodiment import BehaviorController, write_snapshot
 from aura.wardrobe import WardrobeClient
 from tools.unreal_body import PROJECT, installed_engine, launch_command, runtime_environment
-from tools.unreal_runtime_smoke import read_samples
+from tools.unreal_runtime_smoke import assert_face_neck_binding, read_samples
 
 
 def main():
@@ -25,7 +25,7 @@ def main():
     write_snapshot(folder/'wardrobe-request.json', dict(version=1, id='leftover', session=controller.session, target='mantle'))
     command = launch_command(installed_engine(), True) + ['-Unattended', '-RenderOffscreen', '-AuraDesktop',
         '-AuraCaptureOnly', '-AuraPreviewImage', '-AuraTransformationPreview', '-AuraClothPreview',
-        '-AuraWardrobeStudy=V10', '-AuraHairStudy=V13', '-AuraFaceStudy=V10', '-AuraSkinStudy=V13',
+        '-AuraWardrobeStudy=V11', '-AuraHairStudy=V14', '-AuraFaceStudy=V11', '-AuraSkinStudy=V14',
         '-AuraTattooStudy=V10', '-AuraTelemetry', f'-AuraDataDir={folder}',
         '-abslog='+str(folder/'renderer.log')]
     with (folder/'console.log').open('w') as output:
@@ -61,15 +61,17 @@ def main():
             else: raise RuntimeError('No ready transformation renderer: '+str(client.status()))
             render_log=(folder/'renderer.log').read_text(errors='replace')
             assert 'Default Material will be used in game' not in render_log
-            assert 'SM_StealthHair_V13 attached to head' in render_log
+            assert 'SM_StealthHair_V14 attached to head' in render_log
             assert 'omitted eyebrow groom for illustrated skin' in render_log
             assert 'bounded secondary motion ready' in render_log
-            assert 'uses M_StealthSkin_V13' in render_log
+            assert 'uses M_StealthSkin_V14' in render_log
             assert 'uses M_StrikerTattooSkin_V10' in render_log
+            assert_face_neck_binding(render_log)
+            checks.append('split_collar_follows_face_without_independent_animation')
             materials = {
-                'SK_StrikerSurface_V10': {1:'M_StrikerAngularPanels_V10', 2:'M_StrikerCropLeather_V10',
+                'SK_StrikerSurface_V11': {1:'M_StrikerAngularPanels_V10', 2:'M_StrikerCropLeather_V10',
                                        3:'M_StrikerAngularPanels_V10', 4:'M_StrikerBrushedMetal_V8'},
-                'SK_StrikerDetails_V10': {1:'M_StrikerAngularPanels_V10', 2:'M_StrikerCropLeather_V10',
+                'SK_StrikerDetails_V11': {1:'M_StrikerAngularPanels_V10', 2:'M_StrikerCropLeather_V10',
                                        3:'M_StrikerVioletTrim_V8', 4:'M_StrikerBrushedMetal_V8'},
             }
             assert all(f'garment {mesh} material {slot}: {material}' in render_log
@@ -84,7 +86,7 @@ def main():
             checks.append('physical_cloth_and_fitted_body_colliders_loaded')
             quiet = read_samples(folder/'metahuman-runtime.jsonl')
             assert quiet and all(s['jaw_curve'] == 0 for s in quiet)
-            assert all('SK_StealthFace_V10' in s['face_asset'] and s['face_style_curve'] > .99 for s in quiet)
+            assert all('SK_StealthFace_V11' in s['face_asset'] and s['face_style_curve'] > .99 for s in quiet)
             checks += ['silent_mouth_closed', 'styled_face_preserved']
             assert client.request('mantle', controller.session)
             state = pump(.85, .8)

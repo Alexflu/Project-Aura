@@ -86,8 +86,8 @@ public:
             CachedTarget = TargetMesh;
             bStyledFace = bFace && TargetMesh->FindMorphTarget(TEXT("AuraStealthFace"));
             bIllustratedEyes = bStyledFace && (TargetMesh->GetFName() == TEXT("SK_StealthFace_V3") ||
-                TargetMesh->GetFName() == TEXT("SK_StealthFace_V4") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V5") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V6") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V7") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V8") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V9") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V10"));
-            bGraphicFace = bStyledFace && (TargetMesh->GetFName() == TEXT("SK_StealthFace_V7") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V8") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V9") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V10"));
+                TargetMesh->GetFName() == TEXT("SK_StealthFace_V4") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V5") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V6") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V7") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V8") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V9") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V10") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V11"));
+            bGraphicFace = bStyledFace && (TargetMesh->GetFName() == TEXT("SK_StealthFace_V7") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V8") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V9") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V10") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V11"));
             SourceReference = SourceRef.GetRefBonePose();
             for (int32 I = 0; I < SourceReference.Num(); ++I)
             {
@@ -213,9 +213,10 @@ void UAuraMetaHuman::BeginPlay()
         return;
     }
     Driver->Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-    PrepareAuraWardrobeBody(Body);
     PrepareAuraFace(Face);
-    for (USkeletalMeshComponent* Mesh : {Body.Get(), Face.Get()})
+    const int32 PreviousBodyLOD = Body->GetForcedLOD();
+    USkeletalMesh* PreviousBody = PrepareAuraWardrobeBody(Body);
+    const auto InitializePose = [&](USkeletalMeshComponent* Mesh)
     {
         Mesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
         Mesh->bEnableUpdateRateOptimizations = false;
@@ -225,8 +226,17 @@ void UAuraMetaHuman::BeginPlay()
         Anim->Behavior = Driver->Behavior;
         Anim->bFace = Mesh == Face;
         Mesh->AddTickPrerequisiteComponent(Anim->PoseSource);
+    };
+    for (USkeletalMeshComponent* Mesh : {Body.Get(), Face.Get()}) InitializePose(Mesh);
+    if (!ApplyAuraWardrobe(Character, Body) && PreviousBody)
+    {
+        // Registration can still fail after preflight. Keep the original
+        // assembled outfit paired with its original rendered body surface.
+        Body->SetSkeletalMesh(PreviousBody);
+        Body->SetForcedLOD(PreviousBodyLOD);
+        InitializePose(Body);
+        UE_LOG(LogTemp, Display, TEXT("Aura wardrobe: restored original body after outfit setup failed"));
     }
-    ApplyAuraWardrobe(Character, Body);
     ApplyAuraAppearance(Character);
     auto* HairMotion = NewObject<UAuraHairDynamics>(Driver);
     Driver->AddInstanceComponent(HairMotion);

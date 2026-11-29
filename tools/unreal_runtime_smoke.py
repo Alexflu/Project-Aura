@@ -36,18 +36,29 @@ def rotation_distance(a, b):
     return math.degrees(2 * math.acos(min(1, abs(sum(x * y for x, y in zip(a, b))))))
 
 
+def assert_face_neck_binding(log):
+    """Check the actual registered V11 follower, not just asset availability."""
+    assert ("face garment SK_StrikerNeck_V11 follows Face (875 bones); "
+            "independent animation disabled") in log, "Neck did not bind to the evaluated Face rig"
+    assert "Aura wardrobe: fitted 3 garment parts" in log, "Split outfit did not finish loading"
+    materials = ("M_StrikerSkinV6", "M_StrikerAngularPanels_V10", "M_StrikerCollarLeather_V11",
+                 "M_StrikerVioletTrim_V8", "M_StrikerBrushedMetal_V8")
+    for slot, material in enumerate(materials):
+        assert f"garment SK_StrikerNeck_V11 material {slot}: {material}" in log, "Neck material fallback"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine-root", type=Path, required=True)
     parser.add_argument("--metahuman", action="store_true")
     parser.add_argument("--offscreen", action="store_true", help="Render without opening a stage window")
     parser.add_argument("--illustrated-study", action="store_true", help="Check the local face shape and solid swept hair")
-    parser.add_argument("--face-study", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10"), help="Check a separate facial shape before activating it")
-    parser.add_argument("--skin-study", choices=("V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10", "V11", "V12", "V13"), help="Check a separate face material")
-    parser.add_argument("--hair-study", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10", "V11", "V12", "V13"), help="Check a separate head-attached hairstyle")
+    parser.add_argument("--face-study", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10", "V11"), help="Check a separate facial shape before activating it")
+    parser.add_argument("--skin-study", choices=("V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10", "V11", "V12", "V13", "V14"), help="Check a separate face material")
+    parser.add_argument("--hair-study", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10", "V11", "V12", "V13", "V14"), help="Check a separate head-attached hairstyle")
     parser.add_argument("--tattoo-version", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10"), help="Check a versioned ink material")
     parser.add_argument("--tattoo-study", action="store_true", help="Check the local skin-bound ink material")
-    parser.add_argument("--wardrobe-study", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10"), help="Check a local fitted outfit before activating it")
+    parser.add_argument("--wardrobe-study", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10", "V11"), help="Check a local fitted outfit before activating it")
     parser.add_argument("--rebuild-retarget-cache", action="store_true", help="Development comparison: rebuild skeleton mappings every frame")
     parser.add_argument("--performance-seconds", type=int, default=0, choices=range(0, 61), metavar="0..60",
                         help="Additional connected idle measurement after behavior checks")
@@ -59,7 +70,8 @@ def main():
     controller = BehaviorController()
     controller.apply({"version": 1, "id": "stale-speech", "action": "speak", "params": {"duration_s": 10}})
     write_snapshot(snapshot, controller.snapshot())
-    command = launch_command(args.engine_root, args.metahuman) + ["-Unattended", "-AuraTelemetry", f"-AuraDataDir={folder}"]
+    command = launch_command(args.engine_root, args.metahuman) + ["-Unattended", "-AuraTelemetry",
+        f"-AuraDataDir={folder}", "-abslog=" + str(folder / "renderer.log")]
     if args.rebuild_retarget_cache:
         command.append("-AuraRebuildRetargetCache")
     if args.offscreen:
@@ -148,12 +160,15 @@ def main():
         if args.metahuman:
             meta = read_samples(folder / "metahuman-runtime.jsonl")
             assert meta, "MetaHuman adapter did not start; mannequin fallback is not a pass"
+            if args.wardrobe_study == "V11":
+                assert_face_neck_binding((folder / "renderer.log").read_text(errors="replace"))
+                report["checks"].append("split_collar_follows_face_without_independent_animation")
             if args.illustrated_study or args.face_study:
                 expected_face=f"SK_StealthFace_{args.face_study or 'V1'}"
                 assert all(expected_face in s["face_asset"] for s in meta), "Face study silently fell back"
                 assert all(s["face_style_curve"] > .99 for s in meta), "Facial shape did not stay active"
                 report["checks"].append("styled_face_preserves_expression_rig")
-            if args.face_study in ("V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10"):
+            if args.face_study in ("V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10", "V11"):
                 opened=next(s for s in meta if s['connected'] and s['eyeBlinkL']<.01)
                 closed=max(meta,key=lambda s:s['eyeBlinkL'])
                 assert opened['eyeWidenL']>.1 and closed['eyeBlinkL']>.8

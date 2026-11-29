@@ -42,9 +42,9 @@ report is `Saved/Aura/stealth-striker-V6.json`; generated assets remain under Ep
 terms and are ignored by Git. They are not included under the source MIT license.
 The source script alone is insufficient without the installed MetaHuman assets.
 
-The selected V10 pair uses `ReplacesBodySurface=True`. `-AuraOriginalOutfit`
+The selected V11 set uses `ReplacesBodySurface=True`. `-AuraOriginalOutfit`
 restores the assembled Techwear for comparison. Missing or incompatible assets
-retain the original outfit. `-AuraWardrobeStudy=V10` previews the local pair before
+retain the original outfit. `-AuraWardrobeStudy=V11` previews the local set before
 saving a selection. Keep the fitted reference alongside both garment assets.
 
 ### Continuous violet seams V7
@@ -180,6 +180,81 @@ transitions during speech and zero sampled body-proxy penetration. Mantle V2 and
 714-particle cloth solver remain unchanged; the fitted straps still follow body
 skinning rather than an independent strap simulation.
 
+### Fitted collar on the original face rig V11
+
+`tools/unreal_build_stealth_collar.py` authors `SK_StrikerSurface_V11`,
+`SK_StrikerDetails_V11` and `SK_StrikerNeck_V11` after Outfit V10. The first two
+retain the original 342-bone body rig; the separate neck garment retains the
+original 875-bone face rig and its facial neck weights.
+
+The older neck panel had been cut from the face geometry, then transferred to
+the nearest body skin weights. The recovered body surface stops below the neck,
+so nearby spine/clavicle influences replaced the source facial neck weighting.
+The jagged edge seen in V14's angled poses therefore needed a geometry/pose
+binding correction; the earlier skin-color trial did not fix it.
+
+The V11 surface is an unchanged duplicate of V10. The body details remove only
+the old neck panel, ellipse band and buckle: 1,633, 120 and 60 triangles,
+respectively. The new collar is cut from the original face surface, retaining
+its interpolated face weights. A fitted shell continues into a band beginning
+at 145.5 cm and ending at 148.6 cm, with 0.55 cm rest clearance. Coincident cut
+vertices share their offset to avoid a seam split. A fine violet binding follows
+the actual top boundary, and the small buckle is fitted to the original neck.
+Both additions use the same face weight source.
+
+The saved neck has 2,789 vertices and 4,203 triangles on the 875-bone rig; 2,388
+vertices retain facial bone influences. Its weights are normalized. Body details
+retain 11,954 triangles and the original 342-bone rest transforms. The author
+checks saved topology, both rig signatures and unchanged source packages in
+`Saved/Aura/stealth-collar-V11.json`. The native bust, neutral, speaking, happy,
+closed blink, left/right/up/down gaze and explanatory views were inspected.
+The previous collar skin islands are absent in those views. The collar remains
+tall and boxy as a design, and sampled views do not establish all-pose clearance.
+All 26 outfit/cloth and 13 conversation checks passed, including both outfit
+transitions during speech and the separate Face-driven neck binding. The
+714-particle cloth had zero sampled penetration against 21 body proxies.
+
+Surface and body Details retain the V10 material slots above. Neck uses the same
+five-slot layout as Details, with `M_StrikerCollarLeather_V11` in slot 2; violet
+trim and metal remain V8. No body-skin or face-color adjustment is used to hide
+the collar edge. The raised crop, clean abdomen, straps, panels, pendant, chains
+and lower hardware remain unchanged.
+
+Material logging resolves runtime dynamic material instances back to their
+authored parents while also reporting the active instance. Ordinary authored
+material instances retain their own identity. This makes the intended collar
+material visible in diagnostics without relaxing exact material-slot assertions
+or changing the shaders.
+
+The runtime validates each garment against its actual pose source before hiding
+the assembled outfit. Body parts follow Body; the neck follows the evaluated
+Face component, with a tick dependency and no separate animation or post-process
+instance. A missing or incompatible face garment retains the assembled fallback.
+If setup fails after the body reference was prepared, the runtime restores the
+original body mesh, forced LOD and animation wiring and removes partial garment
+components before continuing with the original outfit.
+`-AuraWardrobeStudy=V11` selects all three parts. Saved V11 body paths always add
+the matching Neck V11 once, even when `FaceGarments` already contains custom
+pieces. Mixing V11 body parts with earlier built-in Stealth Striker parts is
+rejected rather than combining their incompatible collar layouts.
+An explicit saved configuration is:
+
+```ini
+[Aura.Wardrobe]
++Garments=/Game/Aura/Wardrobe/StealthStriker/SK_StrikerSurface_V11
++Garments=/Game/Aura/Wardrobe/StealthStriker/SK_StrikerDetails_V11
++FaceGarments=/Game/Aura/Wardrobe/StealthStriker/SK_StrikerNeck_V11
+ReplacesBodySurface=True
+```
+
+Use `-AuraWardrobeStudy=V10` for the previous complete outfit. An explicit study
+overrides saved body and face selections together. For a saved rollback, restore
+both V10 body paths: the loader drops the built-in Neck V11 entry while retaining
+unrelated custom face pieces. Removing the obsolete entry from the configuration
+also keeps the saved selection clear. The separate neck is a fitted skinned garment,
+not a new cloth simulation. Mantle V2 and the 714-particle solver are unchanged;
+their native motion and transformation checks passed with the new neck attachment.
+
 ## Optional fitting reference: Epic Techwear
 
 [Epic's MetaHuman Techwear Outfit](https://www.fab.com/listings/9e04c752-1979-4723-b78f-6d24afc532bc)
@@ -249,10 +324,15 @@ See also Epic's [outfit workflow](https://dev.epicgames.com/documentation/metahu
 
 ## Asset contract
 
-Create or fit the outfit around `SKM_AuraPrototype_Ada_BodyMesh`. Preserve its bone
+Create or fit body garments around `SKM_AuraPrototype_Ada_BodyMesh`. Preserve its bone
 names, parents and local rest transforms. Garments may omit unused branches, but
 must keep the parent chain of each retained bone. Do not substitute an arbitrary
 MetaHuman body size or assume matching bone names are enough.
+
+For face-derived neck pieces, retain the original face skeleton and facial neck
+weights, list them under `FaceGarments`, and validate against the evaluated Face
+component. Do not transfer those weights to the nearest body surface. The V11
+collar above is the first local garment using this separate pose-source contract.
 
 The target is the approved Stealth Striker: fitted black halter crop and shorts,
 thigh straps, substantial boots and violet accents. Import the
@@ -270,7 +350,7 @@ actual assets (the following paths are examples, not shipped assets):
 +Garments=/Game/Aura/Wardrobe/SK_Boots.SK_Boots
 ```
 
-Restart the desktop host. All parts must load and match the body rig before the
+Restart the desktop host. All parts must load and match their body or face rig before the
 assembled `SkeletalMesh` outfit component is hidden. Failure retains the original
 outfit and logs the rejected asset and reason. `-AuraOriginalOutfit` bypasses the
 replacement. Clear the config array to return to the default permanently.
@@ -367,9 +447,9 @@ persistence is added. Voice
 tests use synthetic levels unless a live ChatGPT audio session is explicitly
 reported; this feature does not add microphone capture or phoneme-based lip sync.
 
-This is a complete-outfit replacement, not separate top/bottom switching. Parts
-in the fitted base outfit follow the body's pose through Unreal's leader-pose
-mechanism. The mantle uses attached procedural surfaces and its own coat solver;
+This is a complete-outfit replacement, not separate top/bottom switching. Body
+garments follow the body's pose through Unreal's leader-pose mechanism; the V11
+neck follows the original face pose. The mantle uses attached procedural surfaces and its own coat solver;
 extra cloth bones and automatic body masking are unsupported. Fit the
 geometry to prevent skin clipping and inspect shoulders, hips and knees in motion
 before enabling an outfit. Rig compatibility alone does not establish visual fit,

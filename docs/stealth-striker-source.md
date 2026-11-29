@@ -2,37 +2,48 @@
 
 The local 3D study follows `aura/assets/approved-direction.png` and the illustrated
 rig's `aura/assets/aura-illustrated-rig/head.png`, using the far-right Stealth
-Striker outfit. The selected V14 pass uses Face V10, Hair V13, FaceSkin V13, Eye V4,
-TattooSkin V10 and fitted outfit V10, with Mantle V2 unchanged. It is an
+Striker outfit. The selected V15 pass uses Face V11, Hair V14, FaceSkin V14, Eye V4,
+TattooSkin V10 and fitted Outfit V11, including a separate face-driven Neck V11.
+Mantle V2 is unchanged. It is an
 intermediate likeness, with further facial proportion, hair silhouette and
 garment-shape work remaining.
 
-![V14 native Stealth Striker render](images/stealth-striker-v14.png)
+![V15 native Stealth Striker render](images/stealth-striker-v15.png)
 
-V14 modestly tapers the lower cheeks and reduces cheek/lip projection while
-retaining V9's chin, V8's eye dimensions, closing lids and original rig. Skin V13
-softens baked nose/lip color contrast through the face-color shader; it adds no
-normal-map override. Hair V13 has 92 locks with narrower staggered foreground
-clumps, sharpened violet layers and the preserved compact crown and fitted scalp.
-Its 28,752 authored vertices include 8,880 pins for the unchanged bounded motion.
+V15 adds a small unequal mouth-corner lift, flatter cheek transition and modest
+nasal-base narrowing while retaining the tested eye dimensions, closing lids,
+neck and original expression rig. Skin V14 adds a narrower warm lip tint, a soft
+under-nose color plane and straighter tapered brows; the earlier outer wing is
+unchanged and no new ink crosses the folding lids. Hair V14 reshapes 17 foreground
+locks into a less parallel sweep, preserving the compact crown, scalp and violet
+layers. Its 92 locks retain 28,752 authored vertices, 8,880 pins and all prior
+topology/UVs for the unchanged bounded motion.
 
-Outfit V10 adds angular violet/plum panel insets, a clearer layered band, violet
-strap faces and a small faceted pendant with a thin metal setting. Its surface
-geometry remains identical to V9; only the pendant geometry changes in the
-details. The 116 cm hem, clean abdomen, 342-bone body hierarchy/rest proportions,
-chain, other hardware and body-skinned strap fit remain. TattooSkin V10 and Eye
-V4 are unchanged. There is no new independent strap cloth simulation.
+Outfit V11 retains V10's angular panels, raised crop, violet straps, pendant and
+clean abdomen. Its body garments keep the 342-bone rig. The old neck geometry had
+been copied from the face but transferred to nearby body spine/clavicle weights,
+losing its facial neck influences. New `SK_StrikerNeck_V11` retains the original
+875-bone face rig and weights, with a continuous fitted shell/band, violet top
+binding and buckle. It follows the already evaluated Face component rather than
+running another facial animation instance. TattooSkin V10 and Eye V4 are reused;
+there is no new neck or strap cloth simulation.
 
-The V14 native capture above is the accepted bust; source, motion and cloth
-checks passed as recorded below. The
+The V15 image above is the accepted native bust, copied directly from the
+renderer. Neutral, speaking, happy, closed blink, left/right/up/down gaze and
+explanatory views were also inspected; the previous collar skin islands are
+absent in those views. Final source and native regression checks passed as
+recorded below. The
 illustrated rig remains selectable and is the visual benchmark. Technical checks
 alone do not establish a finished likeness.
 
-The tested V13 pass remains the rollback set: Face V9, Hair/Skin V12, TattooSkin
-V10, Eye V4 and Outfit V9. Its [native bust](images/stealth-striker-v13.png) and
-validation results below are retained. V13 raised the crop by 5.5 cm and removed
+The tested V14 pass remains the immediate rollback set: Face V10, Hair/Skin V13,
+TattooSkin V10, Eye V4 and Outfit V10. Its
+[native bust](images/stealth-striker-v14.png) and validation results below are
+retained, including its known angled-collar limitation. V13 and its
+[native bust](images/stealth-striker-v13.png) also remain available. V13 raised
+the crop by 5.5 cm and removed
 the obsolete lower-hem mesh cut; its bounded body-color cleanup removed the
-baked pale undershirt edge while preserving the waist tattoo. V14 retains that
+baked pale undershirt edge while preserving the waist tattoo. V15 retains that
 accepted body material and crop geometry.
 
 Checkpoint images use actual transparent native-renderer captures. The repository
@@ -115,9 +126,18 @@ On a new local assembly, author in this order:
     setting. The author preserves the surface geometry, rig and skin slots,
     assigns the new angular-panel/leather materials, and records the result in
     `Saved/Aura/stealth-crop-detail-V10.json`.
-15. Validate the V14 set before selecting its paths in `DefaultGame.ini`, then
-    launch `Launch Aura Desktop.cmd`. The tested
-    V13 asset set above remains available for rollback.
+15. Run `unreal_build_stealth_refinement_v13.py` for Face V11 and Hair/Skin V14,
+    reusing TattooSkin V10 and Eye V4. Its hair helper is
+    `stealth_illustrated_hair_v5.py`; the manifest is
+    `Saved/Aura/stealth-refinement-V13.json`.
+16. Run `unreal_build_stealth_collar.py` after Outfit V10. It creates V11 body
+    Surface/Details on the 342-bone body rig and separate Neck V11 on the original
+    875-bone face rig, preserving their corresponding rest transforms. The
+    manifest is `Saved/Aura/stealth-collar-V11.json`.
+17. Validate the V15 set before selecting its paths in `DefaultGame.ini`, including
+    the matching neck under `FaceGarments` as described in [wardrobe](wardrobe.md).
+    Then launch `Launch Aura Desktop.cmd`. The tested V14 asset set above remains
+    available for rollback.
 
 Scripts preserve existing versioned assets instead of overwriting local edits.
 Close the desktop renderer when authoring materials. Each authoring step writes
@@ -126,7 +146,52 @@ assets retain the assembled fallback, so a fallback is not a completed art check
 
 ## Validation
 
-V14 passed the native build, 146 tests against the staged Python source,
+V15 collar authoring completed with saved topology and weight checks: the body
+surface's geometry hash is unchanged, body Details retain 11,954 triangles and
+342-bone rest transforms, and the separate Neck has 2,789 vertices/4,203 triangles
+with the original 875-bone face rest transforms. All neck vertex weights are
+normalized; 2,388 vertices retain facial influences. Source package hashes are
+unchanged. The native build passed. Bust, neutral, speaking, happy, closed blink,
+left/right/up/down gaze and explanatory views were inspected, with no collar
+skin islands in those samples. The face still has realistic planes and the
+collar remains tall and boxy; visual acceptance of this correction does not
+establish final likeness or all-pose clearance.
+
+The native build, 146 tests against the staged Python source and all 35
+working-tree voice/conversation tests passed. All 121 staged Python files were
+verified to still match the tested snapshot. All 87 final native checks passed:
+11 automation, 26 face/motion, 26 outfit/cloth, 11 hair and 13 conversation.
+Hair roots had zero drift, with 0.545958 cm peak tip displacement and 33,388
+runtime vertices/10,204 pins, including seam duplicates. The 714-particle cloth
+had zero sampled penetration against its 21 fitted body proxies.
+
+The final conversation run, `Saved/Aura/ConversationSmoke/a50f46b6f5`, evaluated
+53.598 seconds of synthetic connection/speaker input through the normal desktop
+snapshot path. The local `artifacts/striker-v15/conversation-motion.gif` assembles
+28 original native frames (`060` through `087`) into exactly six seconds without
+interpolating or generating motion. This is not a live conversation recording.
+
+The normal minimized voice host was restored and verified in
+`Saved/Aura/Desktop/af47b77ba2`: fresh presented frames advanced from 117 to 175,
+voice remained enabled/unpaused in standby with zero audio sessions, hair roots
+stayed fixed, and cloth reported 714 particles/21 proxies. Its log confirmed
+Face V11, Hair/Skin V14 and three garments, including Neck V11 following the
+875-bone Face and the authored CollarLeather V11 material. Read-only checks
+confirmed Voicemeeter B1 is the default for console, multimedia and communications
+capture, unmuted at volume 1.0, with playback routing unchanged. This confirms
+the restored connection setup; no live-call or microphone-recording test is claimed.
+
+Selection handling requires Neck V11 whenever split V11 body parts are selected,
+including alongside custom face pieces. Earlier built-in body paths discard only
+the built-in Neck V11 during saved rollback; mixing V11 and earlier built-in body
+parts is rejected. A late garment setup failure restores the original Body mesh,
+forced LOD and animation wiring. See [wardrobe](wardrobe.md) for configuration.
+Material diagnostics now unwrap only runtime dynamic instances to their authored
+parents and retain the active-instance name. Exact material-slot assertions
+remain unchanged; this logging correction does not alter the material treatment.
+
+The previous V14 pass completed the native build, 146 tests against the staged
+Python source,
 35 working-tree voice/conversation tests and all 82 native checks: 10 automation,
 25 face/motion, 25 outfit/cloth, 10 hair and 12 conversation. Native bust,
 closed blink, speaking, smile, left/up gaze and explanatory views were inspected
@@ -138,10 +203,11 @@ author manifests match the final source hashes; the fitted body surface is
 unchanged and all 342 bone rest transforms are retained. Earlier successful
 checkpoints below are historical evidence.
 
-The older jagged collar edge remains in angled poses. A bounded skin-color trial
-did not resolve it; its exact previously validated shader was restored. A later
-pass should inspect the fitted neck detail and weights. This is not a claim of
-finished likeness or clearance at every garment edge.
+V14 retained the older jagged collar edge in angled poses. A bounded skin-color
+trial did not resolve it; its exact previously validated shader was restored.
+The V15 diagnosis and separate face-weighted neck above address the underlying
+binding mismatch, and the inspected V15 poses no longer show those skin islands.
+Neither pass is a claim of finished likeness or clearance at every garment edge.
 
 The previous V13 pass completed the native build, 146 tests against the staged
 Python source and 35 working-tree voice/conversation tests. All 82 native checks
@@ -199,7 +265,7 @@ automation groups check mouth/idle bounds, rig compatibility, cloth and transiti
 The native integration checks are:
 
 ```powershell
-python tools/unreal_runtime_smoke.py --engine-root "$engine" --metahuman --offscreen --face-study V10 --hair-study V13 --skin-study V13 --tattoo-version V10 --wardrobe-study V10
+python tools/unreal_runtime_smoke.py --engine-root "$engine" --metahuman --offscreen --face-study V11 --hair-study V14 --skin-study V14 --tattoo-version V10 --wardrobe-study V11
 python tools/unreal_outfit_smoke.py
 python tools/unreal_hair_smoke.py
 python tools/unreal_conversation_smoke.py --preview

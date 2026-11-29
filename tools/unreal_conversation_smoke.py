@@ -20,7 +20,7 @@ from aura.embodiment import write_snapshot
 from aura.wardrobe import WardrobeClient
 from tools.unreal_body import PROJECT, installed_engine, launch_command, runtime_environment
 from tools.unreal_desktop import DesktopControls
-from tools.unreal_runtime_smoke import read_samples, rotation_distance
+from tools.unreal_runtime_smoke import assert_face_neck_binding, read_samples, rotation_distance
 
 
 class SilentPlayback:
@@ -76,8 +76,8 @@ def main():
     inputs, phases, checks = [], {}, []
     command = launch_command(installed_engine(), True) + [
         "-Unattended", "-RenderOffscreen", "-AuraDesktop", "-AuraCaptureOnly",
-        "-AuraPreviewImage", "-AuraTelemetry", "-AuraWardrobeStudy=V10",
-        "-AuraFaceStudy=V10", "-AuraHairStudy=V13", "-AuraSkinStudy=V13", "-AuraTattooStudy=V10",
+        "-AuraPreviewImage", "-AuraTelemetry", "-AuraWardrobeStudy=V11",
+        "-AuraFaceStudy=V11", "-AuraHairStudy=V14", "-AuraSkinStudy=V14", "-AuraTattooStudy=V10",
         f"-AuraDataDir={folder}", "-abslog=" + str(folder / "renderer.log")]
     if args.preview:
         command.append("-AuraConversationPreview")
@@ -146,15 +146,17 @@ def main():
                 raise RuntimeError("Conversation renderer did not become ready")
             log = (folder / "renderer.log").read_text(errors="replace")
             assert "Default Material will be used in game" not in log
-            for marker in ("SK_StealthFace_V10; facial rig retained", "SM_StealthHair_V13 attached to head",
-                           "uses M_StealthSkin_V13", "uses M_StrikerTattooSkin_V10",
+            for marker in ("SK_StealthFace_V11; facial rig retained", "SM_StealthHair_V14 attached to head",
+                           "uses M_StealthSkin_V14", "uses M_StrikerTattooSkin_V10",
                            "selected eye material MI_StealthEye_L_V4",
                            "selected eye material MI_StealthEye_R_V4", "bounded secondary motion ready"):
                 assert marker in log, "Appearance fallback: " + marker
+            assert_face_neck_binding(log)
+            checks.append("split_collar_follows_face_without_independent_animation")
             materials = {
-                "SK_StrikerSurface_V10": {1:"M_StrikerAngularPanels_V10", 2:"M_StrikerCropLeather_V10",
+                "SK_StrikerSurface_V11": {1:"M_StrikerAngularPanels_V10", 2:"M_StrikerCropLeather_V10",
                                          3:"M_StrikerAngularPanels_V10", 4:"M_StrikerBrushedMetal_V8"},
-                "SK_StrikerDetails_V10": {1:"M_StrikerAngularPanels_V10", 2:"M_StrikerCropLeather_V10",
+                "SK_StrikerDetails_V11": {1:"M_StrikerAngularPanels_V10", 2:"M_StrikerCropLeather_V10",
                                          3:"M_StrikerVioletTrim_V8", 4:"M_StrikerBrushedMetal_V8"},
             }
             assert all(f"garment {mesh} material {slot}: {material}" in log
@@ -272,7 +274,7 @@ def main():
             all_body, all_face = complete_samples(body_path), complete_samples(face_path)
             assert max(s["elapsed_s"] for s in all_body) < 115, "Test exceeded bounded native telemetry"
             assert all(s["x"] == 0 and s["y"] == 0 for s in all_body)
-            assert all("SK_StealthFace_V10" in s["face_asset"] and s["face_style_curve"] > .99 for s in all_face)
+            assert all("SK_StealthFace_V11" in s["face_asset"] and s["face_style_curve"] > .99 for s in all_face)
             hair = status("hair-status")
             assert hair and hair["available"] and hair["connected"] and hair["root_offset_cm"] == 0
             assert hair["max_tip_offset_cm"] <= .65001

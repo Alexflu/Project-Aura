@@ -39,7 +39,7 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
 {
 #if WITH_EDITOR
     // Never author into an assembled or third-party asset.
-    if ((StyleVersion < 1 || StyleVersion > 10) || !FaceCopy || !FaceCopy->GetPathName().StartsWith(TEXT("/Game/Aura/Appearance/")) ||
+    if ((StyleVersion < 1 || StyleVersion > 11) || !FaceCopy || !FaceCopy->GetPathName().StartsWith(TEXT("/Game/Aura/Appearance/")) ||
         FaceCopy->FindMorphTarget(TEXT("AuraStealthFace"))) return false;
     if (FaceCopy->GetRefSkeleton().FindBoneIndex(TEXT("FACIAL_C_Jaw")) == INDEX_NONE) return false;
     for (int32 LOD = 0; LOD < FaceCopy->GetLODNum(); ++LOD)
@@ -171,6 +171,23 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
                     Delta.X -= P.X * .045f * LowerCheek;
                     Delta.Y -= .18f * LowerCheek;
                     Delta.Y -= .10f * Lips * EyeSafe;
+                }
+                if (StyleVersion >= 11)
+                {
+                    // A quiet, unequal corner lift gives the illustrated face
+                    // a confident rest shape. The same field reaches inner and
+                    // outer lips; original speech/expression curves stay additive.
+                    const float Corner = Bell(FMath::Abs(P.X), 2.65f, .95f) *
+                        Bell(P.Z, 155.45f, .8f) * Front * FaceOnly * EyeSafe;
+                    Delta.Z += (P.X > 0.f ? .16f : .075f) * Corner;
+                    // Flatten the lower cheek transition and narrow the nasal
+                    // base without changing the tested eye or jaw reference frame.
+                    const float CheekPlane = Bell(FMath::Abs(P.X), 5.8f, 1.8f) *
+                        Bell(P.Z, 157.4f, 1.7f) * Front * FaceOnly * EyeSafe;
+                    Delta.X -= P.X * .035f * CheekPlane;
+                    Delta.Y -= .10f * CheekPlane;
+                    const float NoseBase = Bell(P.Z, 158.5f, 1.1f) * FineNose * EyeSafe;
+                    Delta.X -= P.X * .08f * NoseBase;
                 }
                 if (StyleVersion >= 7)
                 {

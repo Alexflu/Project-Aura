@@ -19,10 +19,11 @@ expressive and attentive, with clear listening and speaking cues. The approved
 Stealth Striker artwork remains Aura's identity and visual target. This direction
 does not imply capabilities beyond the connected voice and companion systems.
 
-The selected Outfit V10 retains V9's raised crop hem and two hanging buckle
-straps, adding angular violet panels, clearer band/strap finishes and a faceted
-pendant. The exposed abdomen uses the fitted body's skin geometry and UVs.
-The straps follow the body rig; independent strap cloth is not added. See
+The selected Outfit V11 retains V10's angular panels, raised crop, buckle
+straps and faceted pendant. Its separate neck garment follows the original
+face/neck weights, while the crop and other details retain the body rig.
+The exposed abdomen uses the fitted body's skin geometry and UVs. The straps
+follow the body rig; independent strap cloth is not added. See
 [wardrobe](wardrobe.md) for authoring, preservation checks and rollback options.
 
 On November 26 the user added **Kill la Kill** as inspiration for the project's
@@ -67,16 +68,17 @@ shader. Hair V8 adds bounded secondary tip motion, described below. A quieter ma
 violet tips move it toward the illustrated direction; its silhouette and facial
 proportions still need artist refinement.
 
-The selected V14 paths are `SK_StealthFace_V10` and `SM_StealthHair_V13` under
-`/Game/Aura/Appearance`. The tested V13
-pair, `SK_StealthFace_V9` and `SM_StealthHair_V12`, remains available for rollback.
+The selected V15 paths are `SK_StealthFace_V11` and `SM_StealthHair_V14` under
+`/Game/Aura/Appearance`. Native posed views and the final numerical regression
+checks passed. The tested
+V14 pair, `SK_StealthFace_V10` and `SM_StealthHair_V13`, remains available for rollback.
 The November 29 appearance and motion refinements are described below.
 Earlier V2 hair adds overlapping asymmetric fringe sections, fuller side layers
 and broader violet tips (92 tapered locks). Author that older version with
 `AURA_HAIR_VERSION=V2`; the earlier assets remain available.
 `[Aura.Appearance]` uses `FaceMesh` and `IllustratedHair` to select them.
 `-AuraIllustratedStudy` selects the first V1 pair for comparison;
-`-AuraHairStudy=V13` overrides its hair selection. `-AuraPortrait`
+`-AuraHairStudy=V14` overrides its hair selection. `-AuraPortrait`
 provides a close inspection camera. `-AuraPreviewImage` writes an optional
 transparent `appearance-preview.png` in that launch's data folder after warmup.
 `-AuraOriginalFace` restores the assembled
@@ -87,7 +89,7 @@ fallback. `-AuraOriginalMaterials` bypasses the runtime tint adjustments.
 The character blueprint creates dynamic materials, so face skin and eye styling
 use stable material slots. The face and exposed-body skin share a tint parameter;
 facial normal detail is reduced while expression controls remain active. The
-optional `FaceSkin=/Game/Aura/Appearance/M_StealthSkin_V13` selects the matte skin
+optional `FaceSkin=/Game/Aura/Appearance/M_StealthSkin_V14` selects the matte skin
 and graphic fill described below. Its rest-space neck mask
 removes the baked pale undershirt without editing the source texture or face.
 Rest height crosses the vertex/pixel boundary through a VertexInterpolator, and
@@ -107,7 +109,7 @@ local eye instances use the original eye shader's procedural color controls,
 because its baked iris branch bypasses those controls. Original iris materials
 and gaze bones are preserved. Earlier studies leave eye geometry unchanged;
 Faces V7 and V8 enlarge the eye region and surrounding lids together as described
-below; Faces V9 and V10 retain V8's eye dimensions and pivots.
+below; Faces V9 through V11 retain V8's eye dimensions and pivots.
 The original local report is
 `Saved/Aura/stealth-face-hair-V2.json`. The copied face/DNA remain
 Epic-derived assets, ignored by Git and outside the repository's MIT license.
@@ -471,6 +473,65 @@ poses; a color-only trial did not fix it and was reverted to the validated skin.
 Further collar fitting and facial likeness work remain. Voice transport, mouth amplitude, conversation
 gestures and idle controls are unchanged. The tested V13 paths above and the
 illustrated rig remain available for comparison and rollback.
+
+### Confident face, broken fringe and face-driven collar V15
+
+`tools/unreal_build_stealth_refinement_v13.py` authors Face V11, Hair V14 and
+Skin V14, retaining TattooSkin V10 and Eye V4. Face V11 adds small unequal
+mouth-corner lifts, a flatter lower-cheek transition and restrained nasal-base
+narrowing. The original expression and speech controls remain additive; the
+existing eye/neck masks and 2.8 cm combined displacement bound are retained.
+Skin V14 replaces the diffuse lip patch with a narrower warm tint, softens baked
+nasal contrast, adds a small soft under-nose color plane and straightens the
+tapered brows. The earlier outer-wing shader block is unchanged; no new ink
+crosses the folding lids and no normal-map override is added.
+
+`tools/stealth_illustrated_hair_v5.py` changes 17 foreground locks to break up
+the parallel fringe: one longer central sweep, shorter independent neighbors
+and alternating outward layers. The fitted scalp, compact crown and violet
+layers remain. The 92 locks retain 28,752 authored vertices, 8,880 pins, all
+triangles/UVs, complete roots and the existing bounded secondary motion.
+
+The older collar's geometry came from the face, but its weights had been
+transferred to the 342-bone body mesh, whose recovered surface ends below the
+neck. That transfer assigned neck fabric to nearby spine/clavicle influences
+instead of retaining the source's facial neck weights. Changing the skin color
+did not address this binding mismatch.
+
+`tools/unreal_build_stealth_collar.py` authors Outfit V11 with body-driven
+Surface/Details meshes and a separate `SK_StrikerNeck_V11` on the original
+875-bone face rig. Its continuous fitted shell and band retain the original
+face weights, with a fine violet top binding and a face-weighted buckle. The
+runtime follows the already evaluated Face component and does not run another
+facial animation instance on the collar. See [wardrobe](wardrobe.md) for the
+two rig contracts and configuration. Body shape, crop, abdomen, pendant, straps,
+transformations and Mantle cloth solver remain unchanged.
+
+Preview with `-AuraFaceStudy=V11 -AuraHairStudy=V14 -AuraSkinStudy=V14
+-AuraTattooStudy=V10 -AuraWardrobeStudy=V11`. The author manifests are
+`Saved/Aura/stealth-refinement-V13.json` and `Saved/Aura/stealth-collar-V11.json`.
+Collar authoring completed with saved topology, original rig/rest transforms,
+normalized weights and source-package preservation checks. The native bust,
+neutral, speaking, happy, closed blink, left/right/up/down gaze and explanatory
+views were inspected; the previous exposed skin islands at the collar are absent
+in those views. The accepted bust is `docs/images/stealth-striker-v15.png`.
+The native build, 146 staged-source tests, 35 working-tree voice/conversation
+tests and all 87 native checks passed. All 121 staged Python files still match
+the tested snapshot. Native checks comprise 11 automation, 26 face/motion,
+26 outfit/cloth, 11 hair and 13 conversation checks. Hair roots stayed fixed;
+tip displacement peaked at 0.545958 cm, with 33,388 runtime vertices and 10,204
+pins including seam duplicates. The 714-particle cloth had zero sampled
+penetration against its 21 fitted body proxies.
+
+The restored minimized voice host produced fresh advancing frames with voice
+enabled, unpaused and in standby. Its log confirmed the selected face/hair/skin,
+all three garments and the Face-driven 875-bone neck. A read-only device check
+confirmed Voicemeeter B1 remains the unmuted default for all three capture roles,
+with playback routing unchanged. These checks preserve the voice connection
+setup; no live-call or microphone-recording test is claimed.
+The face still has realistic planes and the collar remains tall and boxy;
+further design work is needed to match the illustrated target. V14 assets and
+captures remain available for rollback and comparison.
 
 ## First material pass
 
