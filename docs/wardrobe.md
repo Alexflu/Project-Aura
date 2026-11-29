@@ -42,9 +42,9 @@ report is `Saved/Aura/stealth-striker-V6.json`; generated assets remain under Ep
 terms and are ignored by Git. They are not included under the source MIT license.
 The source script alone is insufficient without the installed MetaHuman assets.
 
-The configured V8 pair uses `ReplacesBodySurface=True`. `-AuraOriginalOutfit`
+The V9 pair uses `ReplacesBodySurface=True`. `-AuraOriginalOutfit`
 restores the assembled Techwear for comparison. Missing or incompatible assets
-retain the original outfit. `-AuraWardrobeStudy=V8` previews the local pair before
+retain the original outfit. `-AuraWardrobeStudy=V9` previews the local pair before
 saving a selection. Keep the fitted reference alongside both garment assets.
 
 ### Continuous violet seams V7
@@ -71,11 +71,69 @@ checked in the native outfit and conversation tests. The author compares saved
 LOD0 position/triangle hashes against V7 and preserves the skin slot and skeleton.
 Its manifest is `Saved/Aura/stealth-garment-detail-V8.json`.
 
-The hem and hardware geometry remain the V7 shape. The illustration's shorter
-crop and hanging buckle straps still need separate fitted geometry work; this
-pass does not paint exposed skin over fabric. Roll back with
+V8's hem and hardware geometry remain the V7 shape. Its material pass does not
+paint exposed skin over fabric; V9 adds the shorter crop and hanging straps below.
+Roll back from V8 with
 `-AuraWardrobeStudy=V7`, or select both V7 garment paths in `DefaultGame.ini`.
 The transformation garments and cloth solver are shared across these versions.
+
+### Shorter fitted crop and buckle straps V9
+
+`tools/unreal_build_stealth_crop.py` authors `SK_StrikerSurface_V9` and
+`SK_StrikerDetails_V9` under `/Game/Aura/Wardrobe/StealthStriker`. Run it after
+V8; its pure coverage and strap geometry helpers are in
+`tools/stealth_crop_geometry.py`. Existing V8 assets are preserved.
+
+The surface is rebuilt from `/Game/Aura/Wardrobe/SK_FittedBodyReference`, using
+the established body proportions, UVs and clothing offsets. Its crop hem rises
+from 110.5 to 116 cm, exposing 5.5 cm more actual abdomen. The new region uses
+skin slot 0, including the normal runtime tattoo-material override. No painted
+skin layer covers fabric. The obsolete cut at 110.5 cm is removed to avoid a
+normal discontinuity across skin that is now visible; the lower-body clothing
+boundaries remain.
+
+The underlying body texture also contains a baked undershirt edge. Warm edge
+texels can escape the older chroma mask and remain faintly visible through the
+illustrated skin blend. The companion TattooSkin V10 author strengthens that
+blend only within the exposed abdomen before applying the original tattoo ink.
+UVs and normal-based shading are retained. The corrected native bust confirms
+that the pale baked hem line is gone and the waist tattoo remains. The obsolete
+mesh cut and the underlying texture edge are handled separately.
+
+The details retain the V8 neck, jewelry, shorts hardware and boots. Only the old
+lower crop band and its small buckle are removed (180 triangles). A new band
+follows the actual body surface from 116 to 118 cm, with a narrow violet hem.
+Two closed leather straps, 1.8 cm wide, hang to 108.2 and 107.6 cm, each with a
+small metal buckle and rivet. Their weights follow the fitted body. They do not
+have independent cloth simulation; Mantle V2's existing 714-particle coat solver
+and transformation assets are untouched.
+
+V9 reuses these V8 material slots; no new material assets are needed:
+
+| Slot | Surface | Details |
+| --- | --- | --- |
+| 0 | Existing skin, with runtime tattoo override | Existing skin |
+| 1 | `M_StrikerPanelFabric_V8` | `M_StrikerPanelFabric_V8` |
+| 2 | `M_StrikerLeather_V8` | `M_StrikerLeather_V8` |
+| 3 | `M_StrikerPanelFabric_V8` | `M_StrikerVioletTrim_V8` |
+| 4 | `M_StrikerBrushedMetal_V8` | `M_StrikerBrushedMetal_V8` |
+
+The author refuses unexpected material slots, existing V9 output assets and
+source garments containing artist-added morph targets. It checks the original
+342-bone hierarchy and rest transforms, saved triangle counts, normalized
+weights throughout the changed waist region and sampled extremities, and
+unchanged source package hashes. Rebuilt surface weights are interpolated from
+the exact fitted reference; existing detail weights are carried through and
+new detail weights use the same reference. The manifest is
+`Saved/Aura/stealth-crop-V9.json`, including source asset and helper hashes.
+
+Preview with `-AuraWardrobeStudy=V9`; use `-AuraWardrobeStudy=V8` for the previous
+longer crop. The raised hem, hanging straps and clean abdomen were inspected in
+the native bust and explanatory pose. All 25 outfit/cloth checks and 12
+conversation checks passed again after the abdomen correction, including both
+outfit transitions during speech and zero sampled body-proxy penetration.
+These sampled views and the construction checks do not establish all-pose
+clearance or final artwork quality.
 
 ## Optional fitting reference: Epic Techwear
 

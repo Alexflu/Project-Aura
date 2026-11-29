@@ -42,12 +42,12 @@ def main():
     parser.add_argument("--metahuman", action="store_true")
     parser.add_argument("--offscreen", action="store_true", help="Render without opening a stage window")
     parser.add_argument("--illustrated-study", action="store_true", help="Check the local face shape and solid swept hair")
-    parser.add_argument("--face-study", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8"), help="Check a separate facial shape before activating it")
-    parser.add_argument("--skin-study", choices=("V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10", "V11"), help="Check a separate face material")
-    parser.add_argument("--hair-study", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10", "V11"), help="Check a separate head-attached hairstyle")
-    parser.add_argument("--tattoo-version", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9"), help="Check a versioned ink material")
+    parser.add_argument("--face-study", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9"), help="Check a separate facial shape before activating it")
+    parser.add_argument("--skin-study", choices=("V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10", "V11", "V12"), help="Check a separate face material")
+    parser.add_argument("--hair-study", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10", "V11", "V12"), help="Check a separate head-attached hairstyle")
+    parser.add_argument("--tattoo-version", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10"), help="Check a versioned ink material")
     parser.add_argument("--tattoo-study", action="store_true", help="Check the local skin-bound ink material")
-    parser.add_argument("--wardrobe-study", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8"), help="Check a local fitted outfit before activating it")
+    parser.add_argument("--wardrobe-study", choices=("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9"), help="Check a local fitted outfit before activating it")
     parser.add_argument("--rebuild-retarget-cache", action="store_true", help="Development comparison: rebuild skeleton mappings every frame")
     parser.add_argument("--performance-seconds", type=int, default=0, choices=range(0, 61), metavar="0..60",
                         help="Additional connected idle measurement after behavior checks")
@@ -153,7 +153,7 @@ def main():
                 assert all(expected_face in s["face_asset"] for s in meta), "Face study silently fell back"
                 assert all(s["face_style_curve"] > .99 for s in meta), "Facial shape did not stay active"
                 report["checks"].append("styled_face_preserves_expression_rig")
-            if args.face_study in ("V3", "V4", "V5", "V6", "V7", "V8"):
+            if args.face_study in ("V3", "V4", "V5", "V6", "V7", "V8", "V9"):
                 opened=next(s for s in meta if s['connected'] and s['eyeBlinkL']<.01)
                 closed=max(meta,key=lambda s:s['eyeBlinkL'])
                 assert opened['eyeWidenL']>.1 and closed['eyeBlinkL']>.8

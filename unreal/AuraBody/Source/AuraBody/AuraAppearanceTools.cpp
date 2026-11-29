@@ -39,7 +39,7 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
 {
 #if WITH_EDITOR
     // Never author into an assembled or third-party asset.
-    if ((StyleVersion < 1 || StyleVersion > 8) || !FaceCopy || !FaceCopy->GetPathName().StartsWith(TEXT("/Game/Aura/Appearance/")) ||
+    if ((StyleVersion < 1 || StyleVersion > 9) || !FaceCopy || !FaceCopy->GetPathName().StartsWith(TEXT("/Game/Aura/Appearance/")) ||
         FaceCopy->FindMorphTarget(TEXT("AuraStealthFace"))) return false;
     if (FaceCopy->GetRefSkeleton().FindBoneIndex(TEXT("FACIAL_C_Jaw")) == INDEX_NONE) return false;
     for (int32 LOD = 0; LOD < FaceCopy->GetLODNum(); ++LOD)
@@ -153,6 +153,14 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
                     // A restrained upturn follows both inner and outer lip
                     // surfaces. Speech and expression controls remain additive.
                     Delta.Z += .24f * Bell(FMath::Abs(P.X), 2.5f, .9f) * Bell(P.Z, 155.5f, .75f) * Front;
+                }
+                if (StyleVersion >= 9)
+                {
+                    // Give the chin a smaller point while retaining its height
+                    // and the tested jaw opening. Keep the V8 eye fit intact.
+                    const float ChinTip = Bell(P.Z, 152.8f, 1.6f) * Bell(P.X, 0.f, 3.f) * Front * FaceOnly;
+                    Delta.X -= P.X * .16f * ChinTip;
+                    Delta.X -= P.X * .06f * Lips * EyeSafe;
                 }
                 if (StyleVersion >= 7)
                 {
