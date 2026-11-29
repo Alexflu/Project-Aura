@@ -26,6 +26,7 @@ private:
     int32 PresentedFrames = 0;
     int32 PreviewSerial = 0, PreviewFrame = 0;
     int32 ClothPreviewFrame = 0;
+    int32 HairPreviewFrame = 0;
     float PreviewBlinkPeak = .8f;
     bool bPreviewTransforming = false;
 };

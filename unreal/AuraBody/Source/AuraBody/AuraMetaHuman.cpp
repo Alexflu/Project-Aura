@@ -2,6 +2,7 @@
 #include "AuraAppearance.h"
 #include "AuraWardrobe.h"
 #include "AuraWardrobeTransform.h"
+#include "AuraHairDynamics.h"
 #include "AuraBehaviorComponent.h"
 #include "AuraRigActor.h"
 #include "AuraPaths.h"
@@ -225,6 +226,10 @@ void UAuraMetaHuman::BeginPlay()
     }
     ApplyAuraWardrobe(Character, Body);
     ApplyAuraAppearance(Character);
+    auto* HairMotion = NewObject<UAuraHairDynamics>(Driver);
+    Driver->AddInstanceComponent(HairMotion);
+    HairMotion->Initialize(Character, Face, Driver->Behavior);
+    HairMotion->RegisterComponent();
     auto* Wardrobe = NewObject<UAuraWardrobeTransform>(Driver);
     Driver->AddInstanceComponent(Wardrobe);
     Wardrobe->Initialize(Character, Body, Driver->Behavior);

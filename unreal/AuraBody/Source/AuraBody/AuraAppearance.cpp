@@ -74,7 +74,7 @@ void ApplyAuraAppearance(AActor* Character)
             IllustratedPath = TEXT("/Game/Aura/Appearance/SM_StealthHair_V1");
         FString HairStudy;
         if (FParse::Value(FCommandLine::Get(), TEXT("AuraHairStudy="), HairStudy) &&
-            (HairStudy == TEXT("V1") || HairStudy == TEXT("V2") || HairStudy == TEXT("V3") || HairStudy == TEXT("V4") || HairStudy == TEXT("V5") || HairStudy == TEXT("V6") || HairStudy == TEXT("V7")))
+            (HairStudy == TEXT("V1") || HairStudy == TEXT("V2") || HairStudy == TEXT("V3") || HairStudy == TEXT("V4") || HairStudy == TEXT("V5") || HairStudy == TEXT("V6") || HairStudy == TEXT("V7") || HairStudy == TEXT("V8")))
             IllustratedPath = FString::Printf(TEXT("/Game/Aura/Appearance/SM_StealthHair_%s"), *HairStudy);
         UStaticMesh* Illustrated = IllustratedPath.StartsWith(TEXT("/Game/Aura/")) ?
             LoadObject<UStaticMesh>(nullptr, *IllustratedPath, nullptr, LOAD_NoWarn) : nullptr;

@@ -1,7 +1,7 @@
 # Stealth Striker source checkpoint
 
 The local 3D study follows `aura/assets/approved-direction.png`, using the
-far-right Stealth Striker outfit. It currently selects Face V5, Hair V7,
+far-right Stealth Striker outfit. It currently selects Face V5, Hair V8,
 FaceSkin V8, Eye V3, TattooSkin V6 and fitted outfit V6. It is an intermediate likeness,
 with further facial proportion, shading and hair silhouette work remaining.
 
@@ -9,6 +9,7 @@ with further facial proportion, shading and hair silhouette work remaining.
 
 This pass lifts the spiky crown, clarifies the violet eyes, softens facial shading
 and adds feathered detail to the shoulder tattoo while retaining the face rig.
+Hair V8 adds small, bounded tip movement during turns and nods, with pinned roots.
 
 The image is an actual transparent native-renderer capture. The repository
 contains the original authoring code and tattoo vectors, not the copied
@@ -56,7 +57,8 @@ On a new local assembly, author in this order:
    and `unreal_build_stealth_refinement_v7.py` for their versioned dependencies.
 4. Run `unreal_build_mantle_v2.py` for the subdivided transformation garments.
    Its shared helpers live in `unreal_build_mantle.py`.
-5. Launch `Launch Aura Desktop.cmd`. `DefaultGame.ini` selects the current set.
+5. Run `unreal_build_stealth_hair_motion.py` for the separate CPU-readable Hair V8.
+6. Launch `Launch Aura Desktop.cmd`. `DefaultGame.ini` selects the current set.
 
 Scripts preserve existing versioned assets instead of overwriting local edits.
 Close the desktop renderer when authoring materials. Each authoring step writes
@@ -68,8 +70,8 @@ assets retain the assembled fallback, so a fallback is not a completed art check
 On November 29, 2026, the exact staged source passed 131 Python tests (including
 the real MCP subprocess checks), the task-memory/restart GUI smoke, and the
 standard GUI smoke on the Windows development host. The native editor build,
-seven `Aura.Presence`/`Aura.Wardrobe` automation tests, 25 face/motion checks and
-25 outfit/material/cloth checks passed. Sampled cloth vertices had zero
+ten `Aura.Presence`/`Aura.Wardrobe` automation tests, 25 face/motion checks,
+25 outfit/material/cloth checks and 10 hair-motion checks passed. Sampled cloth vertices had zero
 penetration against the fitted body proxies. This is not a clean-machine package
 test or proof of collision-free motion in every pose.
 
@@ -81,8 +83,9 @@ automation groups check mouth/idle bounds, rig compatibility, cloth and transiti
 The native integration checks are:
 
 ```powershell
-python tools/unreal_runtime_smoke.py --engine-root "$engine" --metahuman --offscreen --face-study V5 --hair-study V7 --skin-study V8 --tattoo-version V6 --wardrobe-study V6
+python tools/unreal_runtime_smoke.py --engine-root "$engine" --metahuman --offscreen --face-study V5 --hair-study V8 --skin-study V8 --tattoo-version V6 --wardrobe-study V6
 python tools/unreal_outfit_smoke.py
+python tools/unreal_hair_smoke.py
 ```
 
 They use synthetic mouth input and inspect actual evaluated bones, material

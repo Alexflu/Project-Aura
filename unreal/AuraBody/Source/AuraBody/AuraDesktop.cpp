@@ -2,6 +2,7 @@
 #include "AuraRigActor.h"
 #include "AuraMetaHuman.h"
 #include "AuraWardrobeTransform.h"
+#include "AuraBehaviorComponent.h"
 #include "AuraPaths.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -177,6 +178,13 @@ void UAuraDesktop::TickComponent(float Dt, ELevelTick TickType, FActorComponentT
                 ClothPreviewFrame < 120 && FParse::Param(FCommandLine::Get(), TEXT("AuraClothPreview")))
                 PreviewName = FString::Printf(TEXT("cloth-%03d.png"),ClothPreviewFrame++);
         }
+    }
+    if (PreviewName.IsEmpty() && HairPreviewFrame < 90 && PresentedFrames % 3 == 0 &&
+        FParse::Param(FCommandLine::Get(), TEXT("AuraHairPreview")))
+    {
+        const auto* Behavior = GetOwner()->FindComponentByClass<UAuraBehaviorComponent>();
+        if (Behavior && (HairPreviewFrame > 0 || Behavior->Gesture == TEXT("nod")))
+            PreviewName = FString::Printf(TEXT("hair-%03d.png"), HairPreviewFrame++);
     }
     if (!PreviewName.IsEmpty())
     {

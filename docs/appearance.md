@@ -51,18 +51,18 @@ The original face is untouched; runtime loading checks its rig before switching.
 
 The solid hair consists of layered tapered sections with an asymmetric fringe
 and outward side tips. It follows the existing head bone without a dithered groom
-shader. It has no independent hair physics. A quieter material highlight and
+shader. Hair V8 adds bounded secondary tip motion, described below. A quieter material highlight and
 violet tips move it toward the illustrated direction; its silhouette and facial
 proportions still need artist refinement.
 
-The selected local paths are `SK_StealthFace_V5` and `SM_StealthHair_V7` under
-`/Game/Aura/Appearance`. The November 29 V7 refinement is described below.
+The selected local paths are `SK_StealthFace_V5` and `SM_StealthHair_V8` under
+`/Game/Aura/Appearance`. The November 29 appearance and motion refinements are described below.
 Earlier V2 hair adds overlapping asymmetric fringe sections, fuller side layers
 and broader violet tips (92 tapered locks). Author that older version with
 `AURA_HAIR_VERSION=V2`; the earlier assets remain available.
 `[Aura.Appearance]` uses `FaceMesh` and `IllustratedHair` to select them.
 `-AuraIllustratedStudy` selects the first V1 pair for comparison;
-`-AuraHairStudy=V7` overrides its hair selection. `-AuraPortrait`
+`-AuraHairStudy=V8` overrides its hair selection. `-AuraPortrait`
 provides a close inspection camera. `-AuraPreviewImage` writes an optional
 transparent `appearance-preview.png` in that launch's data folder after warmup.
 `-AuraOriginalFace` restores the assembled
@@ -228,6 +228,31 @@ generate exactly the same shader and SVG. Preview with `-AuraFaceStudy=V5
 -AuraHairStudy=V7 -AuraSkinStudy=V8 -AuraTattooStudy=V6`. The manifest is
 `Saved/Aura/stealth-refinement-V7.json`, and the original vector study is
 `aura/assets/appearance/stealth-tattoo-v6.svg`. This remains an intermediate likeness.
+
+### Bounded hair-tip motion V8
+
+`tools/unreal_build_stealth_hair_motion.py` duplicates Hair V7 into a separate
+CPU-readable Hair V8; it preserves the authored geometry and materials.
+`UAuraHairDynamics` creates a matching procedural surface and drives a critically
+damped response from actual head translation and rotation. The scalp and first
+28 percent of each lock stay pinned. Tip displacement is capped at 0.65 cm.
+Normals retain their imported smoothing at rest and update as the tips bend.
+
+Pause holds the rendered hair. Resume clears stale velocity while retaining the
+held shape; disconnect restores the authored rest shape. Reconnect, teleports
+and long frame stalls reset the motion safely. The original static mesh remains
+the fallback when the prepared asset is missing or incompatible.
+`-AuraStaticHair` bypasses secondary motion for comparison. Earlier hair versions
+remain static. This is restrained secondary animation, with no strand, scalp or
+environment collision solver; it does not replace the garment cloth simulation.
+
+`tools/unreal_hair_smoke.py` checks the real rendered mesh through nods, gaze,
+pause, resume, disconnect and teleport. Its last run measured 22,860 runtime
+vertices (including seam duplicates), 7,380 pinned vertices, zero root motion and
+a 0.53 cm peak tip offset. `hair-status.json` reports bounds and update timing.
+`-AuraHairPreview` optionally captures a short sequence after a nod for visual
+inspection; normal launches do not record frames. Face, voice, mouth/idle,
+transformations and garment cloth retain their existing implementation.
 
 ## First material pass
 
