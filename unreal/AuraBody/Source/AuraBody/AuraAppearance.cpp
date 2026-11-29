@@ -26,7 +26,7 @@ void PrepareAuraFace(USkeletalMeshComponent* Face)
         Path = TEXT("/Game/Aura/Appearance/SK_StealthFace_V1");
     FString FaceStudy;
     if (FParse::Value(FCommandLine::Get(), TEXT("AuraFaceStudy="), FaceStudy) &&
-        (FaceStudy == TEXT("V1") || FaceStudy == TEXT("V2") || FaceStudy == TEXT("V3") || FaceStudy == TEXT("V4") || FaceStudy == TEXT("V5")))
+        (FaceStudy == TEXT("V1") || FaceStudy == TEXT("V2") || FaceStudy == TEXT("V3") || FaceStudy == TEXT("V4") || FaceStudy == TEXT("V5") || FaceStudy == TEXT("V6")))
         Path = FString::Printf(TEXT("/Game/Aura/Appearance/SK_StealthFace_%s"), *FaceStudy);
     if (Path.IsEmpty()) return;
     auto* Mesh = Path.StartsWith(TEXT("/Game/Aura/")) ? LoadObject<USkeletalMesh>(nullptr, *Path, nullptr, LOAD_NoWarn) : nullptr;
@@ -74,7 +74,7 @@ void ApplyAuraAppearance(AActor* Character)
             IllustratedPath = TEXT("/Game/Aura/Appearance/SM_StealthHair_V1");
         FString HairStudy;
         if (FParse::Value(FCommandLine::Get(), TEXT("AuraHairStudy="), HairStudy) &&
-            (HairStudy == TEXT("V1") || HairStudy == TEXT("V2") || HairStudy == TEXT("V3") || HairStudy == TEXT("V4") || HairStudy == TEXT("V5") || HairStudy == TEXT("V6") || HairStudy == TEXT("V7") || HairStudy == TEXT("V8")))
+            (HairStudy == TEXT("V1") || HairStudy == TEXT("V2") || HairStudy == TEXT("V3") || HairStudy == TEXT("V4") || HairStudy == TEXT("V5") || HairStudy == TEXT("V6") || HairStudy == TEXT("V7") || HairStudy == TEXT("V8") || HairStudy == TEXT("V9")))
             IllustratedPath = FString::Printf(TEXT("/Game/Aura/Appearance/SM_StealthHair_%s"), *HairStudy);
         UStaticMesh* Illustrated = IllustratedPath.StartsWith(TEXT("/Game/Aura/")) ?
             LoadObject<UStaticMesh>(nullptr, *IllustratedPath, nullptr, LOAD_NoWarn) : nullptr;
@@ -122,7 +122,7 @@ void ApplyAuraAppearance(AActor* Character)
     GConfig->GetString(TEXT("Aura.Appearance"), TEXT("FaceSkin"), SkinPath, GGameIni);
     FString SkinStudy;
     if (FParse::Value(FCommandLine::Get(), TEXT("AuraSkinStudy="), SkinStudy) &&
-        (SkinStudy == TEXT("V2") || SkinStudy == TEXT("V3") || SkinStudy == TEXT("V4") || SkinStudy == TEXT("V5") || SkinStudy == TEXT("V6") || SkinStudy == TEXT("V7") || SkinStudy == TEXT("V8")))
+        (SkinStudy == TEXT("V2") || SkinStudy == TEXT("V3") || SkinStudy == TEXT("V4") || SkinStudy == TEXT("V5") || SkinStudy == TEXT("V6") || SkinStudy == TEXT("V7") || SkinStudy == TEXT("V8") || SkinStudy == TEXT("V9")))
         SkinPath = FString::Printf(TEXT("/Game/Aura/Appearance/M_StealthSkin_%s"), *SkinStudy);
     UMaterialInterface* IllustratedSkin = StyledFace && SkinPath.StartsWith(TEXT("/Game/Aura/")) ?
         LoadObject<UMaterialInterface>(nullptr, *SkinPath, nullptr, LOAD_NoWarn) : nullptr;
@@ -138,7 +138,7 @@ void ApplyAuraAppearance(AActor* Character)
         {
             const bool GraphicBrows = (IllustratedSkin->GetFName() == TEXT("M_StealthSkin_V5") ||
                 IllustratedSkin->GetFName() == TEXT("M_StealthSkin_V6") || IllustratedSkin->GetFName() == TEXT("M_StealthSkin_V7") ||
-                IllustratedSkin->GetFName() == TEXT("M_StealthSkin_V8")) &&
+                IllustratedSkin->GetFName() == TEXT("M_StealthSkin_V8") || IllustratedSkin->GetFName() == TEXT("M_StealthSkin_V9")) &&
                 Groom->GroomAsset && Groom->GroomAsset->GetName().Contains(TEXT("Eyebrows"), ESearchCase::IgnoreCase);
             if (Groom->GroomAsset && (GraphicBrows || Groom->GroomAsset->GetName().Contains(TEXT("Peachfuzz"), ESearchCase::IgnoreCase)))
             {
@@ -155,7 +155,7 @@ void ApplyAuraAppearance(AActor* Character)
         BodySkinPath = TEXT("/Game/Aura/Appearance/M_StrikerTattooSkin_V1");
     FString TattooStudy;
     if (FParse::Value(FCommandLine::Get(), TEXT("AuraTattooStudy="), TattooStudy) &&
-        (TattooStudy == TEXT("V1") || TattooStudy == TEXT("V2") || TattooStudy == TEXT("V3") || TattooStudy == TEXT("V4") || TattooStudy == TEXT("V5") || TattooStudy == TEXT("V6")))
+        (TattooStudy == TEXT("V1") || TattooStudy == TEXT("V2") || TattooStudy == TEXT("V3") || TattooStudy == TEXT("V4") || TattooStudy == TEXT("V5") || TattooStudy == TEXT("V6") || TattooStudy == TEXT("V7")))
         BodySkinPath = FString::Printf(TEXT("/Game/Aura/Appearance/M_StrikerTattooSkin_%s"), *TattooStudy);
     UMaterialInterface* BodySkin = BodySkinPath.StartsWith(TEXT("/Game/Aura/")) ?
         LoadObject<UMaterialInterface>(nullptr, *BodySkinPath, nullptr, LOAD_NoWarn) : nullptr;
@@ -186,8 +186,8 @@ void ApplyAuraAppearance(AActor* Character)
             if (StyledFace && Eye)
             {
                 const FName FaceName = StyledFace->GetSkeletalMeshAsset()->GetFName();
-                const bool Refined = FaceName == TEXT("SK_StealthFace_V3") || FaceName == TEXT("SK_StealthFace_V4") || FaceName == TEXT("SK_StealthFace_V5");
-                const bool GraphicEyes = IllustratedSkin && IllustratedSkin->GetFName() == TEXT("M_StealthSkin_V8");
+                const bool Refined = FaceName == TEXT("SK_StealthFace_V3") || FaceName == TEXT("SK_StealthFace_V4") || FaceName == TEXT("SK_StealthFace_V5") || FaceName == TEXT("SK_StealthFace_V6");
+                const bool GraphicEyes = IllustratedSkin && (IllustratedSkin->GetFName() == TEXT("M_StealthSkin_V8") || IllustratedSkin->GetFName() == TEXT("M_StealthSkin_V9"));
                 const FString EyePath = FString::Printf(TEXT("/Game/Aura/Appearance/MI_StealthEye_%s_%s"),
                     SlotName == TEXT("eyeLeft_shader_shader") ? TEXT("L") : TEXT("R"), GraphicEyes ? TEXT("V3") : Refined ? TEXT("V2") : TEXT("V1"));
                 if (auto* StyledEye = LoadObject<UMaterialInterface>(nullptr, *EyePath, nullptr, LOAD_NoWarn))
@@ -198,6 +198,8 @@ void ApplyAuraAppearance(AActor* Character)
             }
             UMaterialInstanceDynamic* Material = Mesh->CreateDynamicMaterialInstance(Slot, Source);
             if (!Material) continue;
+            if (Skin && ((Mesh == StyledFace && IllustratedSkin) || (Mesh != StyledFace && BodySkin)))
+                UE_LOG(LogTemp, Display, TEXT("Aura skin: %s slot %d uses %s"), *Mesh->GetName(), Slot, *Source->GetName());
             auto Vector = [Material](const TCHAR* Name, FLinearColor Value)
             {
                 FLinearColor Existing;

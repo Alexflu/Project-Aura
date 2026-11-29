@@ -94,10 +94,57 @@ FEATHER_STROKES = [
     ((.21,-.42),(.31,-.40),(.39,-.44),(.41,-.49),.014,.002),
 ]
 
+# V7 folds the longest outer prongs back into unequal curls. Each pair shares
+# a tangent and width at its join, so the silhouette flows into a fine hook
+# instead of ending in another straight, evenly spaced branch.
+CURLED_STROKES = [
+    ((-.08,.65),(-.42,.88),(-.80,.92),(-.84,.68),.070,.035),
+    ((-.84,.68),(-.87,.50),(-.65,.48),(-.63,.65),.035,.003),
+    ((-.16,.48),(-.55,.66),(-.89,.54),(-.84,.31),.073,.036),
+    ((-.84,.31),(-.81,.17),(-.61,.22),(-.61,.34),.036,.003),
+    ((-.46,.08),(-.73,.22),(-.93,.02),(-.80,-.19),.065,.029),
+    ((-.80,-.19),(-.70,-.35),(-.54,-.22),(-.61,-.13),.029,.003),
+    ((-.30,-.25),(-.66,-.23),(-.88,-.59),(-.63,-.73),.057,.025),
+    ((-.63,-.73),(-.45,-.83),(-.31,-.68),(-.46,-.61),.025,.003),
+    ((.31,.45),(.72,.62),(.97,.32),(.80,.12),.064,.032),
+    ((.80,.12),(.70,.00),(.52,.12),(.62,.22),.032,.003),
+    ((.27,.09),(.70,.12),(.90,-.24),(.69,-.38),.057,.028),
+    ((.69,-.38),(.54,-.48),(.39,-.33),(.53,-.26),.028,.003),
+    ((.27,-.40),(.72,-.36),(.88,-.72),(.63,-.85),.050,.022),
+    ((.63,-.85),(.47,-.93),(.34,-.79),(.46,-.73),.022,.003),
+    ((-.49,.74),(-.41,.94),(-.20,.98),(-.17,.80),.035,.003),
+    ((.25,.89),(.43,1.04),(.70,.98),(.77,.80),.046,.003),
+]
+CURL_CONTOURS = [
+    ((-.17,.78),(-.48,1.04),(-.93,.94),(-.96,.66),.025,.002),
+    ((-.32,.40),(-.65,.62),(-1.00,.39),(-.94,.18),.023,.002),
+    ((-.44,-.10),(-.87,-.07),(-1.00,-.45),(-.83,-.58),.022,.002),
+    ((-.16,-.48),(-.52,-.48),(-.69,-.91),(-.36,-.99),.021,.002),
+    ((.40,.65),(.80,.82),(1.02,.51),(.97,.30),.025,.002),
+    ((.38,.28),(.89,.28),(1.01,-.10),(.93,-.25),.023,.002),
+    ((.40,-.55),(.91,-.47),(.95,-.93),(.63,-.99),.020,.002),
+]
+CURL_CUTS = [
+    ((-.20,.50),(-.51,.64),(-.77,.52),(-.78,.37),.019,.004),
+    ((.35,.45),(.68,.55),(.86,.33),(.77,.19),.018,.004),
+    ((-.37,-.28),(-.64,-.32),(-.78,-.59),(-.61,-.66),.016,.003),
+    ((.33,-.41),(.66,-.41),(.80,-.69),(.63,-.79),.015,.003),
+]
+WAIST_FRAME_V7 = [
+    ((0,.86),(.15,.62),(.55,.36),(.45,.04),.016,.033),
+    ((.45,.04),(.38,-.20),(.10,-.50),(0,-.86),.033,.003),
+    ((0,-.86),(-.15,-.62),(-.55,-.36),(-.45,-.04),.016,.033),
+    ((-.45,-.04),(-.38,.20),(-.10,.50),(0,.86),.033,.003),
+    ((0,.62),(-.04,.22),(.06,-.17),(0,-.65),.022,.006),
+]
+
 
 def drawing_strokes(version):
-    if version not in (1,2,3,4,5,6):
+    if version not in (1,2,3,4,5,6,7):
         raise ValueError('Unknown tattoo study')
+    if version == 7:
+        core = [(a,b,c,d,r0*.78,r1*.78) for a,b,c,d,r0,r1 in STROKES[:4]]
+        return core+CURLED_STROKES+CURL_CONTOURS+STROKES[13:]+FEATHER_STROKES
     strokes = STROKES
     if version >= 3:
         # More skin between the main ribbons gives the interior linework room.
@@ -109,6 +156,8 @@ def drawing_strokes(version):
 
 
 def drawing_cuts(version):
+    if version == 7:
+        return CUTS+CONTOUR_CUTS+CURL_CUTS
     return CUTS+(CONTOUR_CUTS if version>=3 else [])+(FLOW_CUTS if version>=5 else [])
 
 
@@ -198,6 +247,15 @@ return lerp(BaseColor,float3(.014,.011,.022),saturate(ink)*.92);
         detail.append('ink=max(ink,1-smoothstep(-aa,aa,curls));')
         anchor='ink=max(ink,max(crest,1-smoothstep(-aa,aa,spire)));'
         code=code.replace(anchor,anchor+'\n'+'\n'.join(detail))
+    if version == 7:
+        # Use the same rest-space bounds, replacing only the straight diamond
+        # and center bar with a fine tapered frame shared with the SVG study.
+        frame=['float frame=10;']
+        for a,b,r in segments(WAIST_FRAME_V7):
+            frame.append(f'frame=min(frame,shape.segment(q,float2({a[0]:.6f},{a[1]:.6f}),float2({b[0]:.6f},{b[1]:.6f}),{r:.6f}));')
+        frame.append('ink=max(ink,1-smoothstep(-aa,aa,frame));')
+        code=code.replace('ink=max(ink,max(crest,1-smoothstep(-aa,aa,spire)));','\n'.join(frame))
+        code=code.replace('saturate(ink)*.92','saturate(ink)*.96')
     return code
 
 
@@ -217,7 +275,11 @@ def svg(version=1):
         pieces.append(f'<path d="M {a[0]} {a[1]} L {b[0]} {b[1]}" stroke="white" stroke-width="{2*r}" stroke-linecap="round"/>')
     if version>=4:
         pieces.append('</g><g transform="translate(2.4,0) scale(1,-1)" fill="none" stroke="#25202e" stroke-linecap="round">')
-        pieces.append('<path d="M 0 .84 L .494 0 L 0 -.84 L -.494 0 Z M 0 -.86 L 0 .86" stroke-width=".07"/>')
+        if version == 7:
+            for a,b,r in segments(WAIST_FRAME_V7):
+                pieces.append(f'<path d="M {a[0]} {a[1]} L {b[0]} {b[1]}" stroke-width="{2*r}"/>')
+        else:
+            pieces.append('<path d="M 0 .84 L .494 0 L 0 -.84 L -.494 0 Z M 0 -.86 L 0 .86" stroke-width=".07"/>')
         for a,b,r in segments(WAIST_CURLS):
             pieces.append(f'<path d="M {a[0]} {a[1]} L {b[0]} {b[1]}" stroke-width="{2*r}"/>')
     return '\n'.join(pieces+['</g></svg>'])

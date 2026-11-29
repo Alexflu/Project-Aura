@@ -1,16 +1,16 @@
 # Stealth Striker source checkpoint
 
 The local 3D study follows `aura/assets/approved-direction.png`, using the
-far-right Stealth Striker outfit. It currently selects Face V5, Hair V8,
-FaceSkin V8, Eye V3, TattooSkin V6 and fitted outfit V7. It is an intermediate likeness,
+far-right Stealth Striker outfit. It currently selects Face V6, Hair V9,
+FaceSkin V9, Eye V3, TattooSkin V7 and fitted outfit V7. It is an intermediate likeness,
 with further facial proportion, shading and hair silhouette work remaining.
 
-![Native Stealth Striker render](images/stealth-striker-v9.png)
+![Native Stealth Striker render](images/stealth-striker-v10.png)
 
-This pass lifts the spiky crown, clarifies the violet eyes, softens facial shading
-and adds feathered detail to the shoulder tattoo while retaining the face rig.
-Hair V8 adds small, bounded tip movement during turns and nods, with pinned roots.
-Outfit V7 replaces jagged violet triangle patches with continuous fitted seams.
+This pass curves and flattens the purple fringe, shortens the tattoo-side hair,
+softens the mouth and nose contour, and replaces long tattoo prongs with curls.
+Hair V9 retains small, bounded tip movement during turns and nods, with pinned
+roots. The violet eyes, continuous outfit seams and original face rig remain.
 
 The image is an actual transparent native-renderer capture. The repository
 contains the original authoring code and tattoo vectors, not the copied
@@ -60,7 +60,9 @@ On a new local assembly, author in this order:
    Its shared helpers live in `unreal_build_mantle.py`.
 5. Run `unreal_build_stealth_hair_motion.py` for the separate CPU-readable Hair V8.
 6. Run `unreal_build_stealth_seams.py` for the refined V7 garment materials.
-7. Launch `Launch Aura Desktop.cmd`. `DefaultGame.ini` selects the current set.
+7. Run `unreal_build_stealth_refinement_v8.py` for Face V6, Hair/Skin V9 and
+   TattooSkin V7. Hair V9 includes the CPU-readable data needed for tip motion.
+8. Launch `Launch Aura Desktop.cmd`. `DefaultGame.ini` selects the current set.
 
 Scripts preserve existing versioned assets instead of overwriting local edits.
 Close the desktop renderer when authoring materials. Each authoring step writes
@@ -85,7 +87,7 @@ automation groups check mouth/idle bounds, rig compatibility, cloth and transiti
 The native integration checks are:
 
 ```powershell
-python tools/unreal_runtime_smoke.py --engine-root "$engine" --metahuman --offscreen --face-study V5 --hair-study V8 --skin-study V8 --tattoo-version V6 --wardrobe-study V7
+python tools/unreal_runtime_smoke.py --engine-root "$engine" --metahuman --offscreen --face-study V6 --hair-study V9 --skin-study V9 --tattoo-version V7 --wardrobe-study V7
 python tools/unreal_outfit_smoke.py
 python tools/unreal_hair_smoke.py
 ```

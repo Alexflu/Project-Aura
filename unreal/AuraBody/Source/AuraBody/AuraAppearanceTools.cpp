@@ -39,7 +39,7 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
 {
 #if WITH_EDITOR
     // Never author into an assembled or third-party asset.
-    if ((StyleVersion < 1 || StyleVersion > 5) || !FaceCopy || !FaceCopy->GetPathName().StartsWith(TEXT("/Game/Aura/Appearance/")) ||
+    if ((StyleVersion < 1 || StyleVersion > 6) || !FaceCopy || !FaceCopy->GetPathName().StartsWith(TEXT("/Game/Aura/Appearance/")) ||
         FaceCopy->FindMorphTarget(TEXT("AuraStealthFace"))) return false;
     if (FaceCopy->GetRefSkeleton().FindBoneIndex(TEXT("FACIAL_C_Jaw")) == INDEX_NONE) return false;
     for (int32 LOD = 0; LOD < FaceCopy->GetLODNum(); ++LOD)
@@ -114,6 +114,18 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
                     Delta.X -= P.X * .06f * FineNose;
                     Delta.Y -= .10f * Lips;
                     Delta.Z -= (P.Z - 155.4f) * .12f * Lips;
+                }
+                if (StyleVersion >= 6)
+                {
+                    // Refine the full lip volume, including the closing seam,
+                    // with the same smooth field on inner and outer surfaces.
+                    Delta.X -= P.X * .12f * Lips;
+                    Delta.Z -= (P.Z - 155.4f) * .15f * Lips;
+                    Delta.Y -= .10f * Lips;
+                    Delta.X -= P.X * .10f * FineNose;
+                    Delta.Y -= .14f * FineNose;
+                    const float Chin = Bell(P.X, 0.f, 3.f) * Bell(P.Z, 152.3f, 1.6f) * Front;
+                    Delta.X -= P.X * .035f * Chin;
                 }
                 Delta *= EyeSafe * FaceOnly;
             }

@@ -24,8 +24,8 @@ FACE_SKIN=f'{DEST}/M_StealthSkin_V8'
 BODY_SKIN=f'{DEST}/M_StrikerTattooSkin_V6'
 
 
-def lifted_hair():
-    geo=hair_geometry(SweptLocks)
+def lifted_hair(geometry_class=SweptLocks):
+    geo=hair_geometry(geometry_class)
     # Unequal upward kicks rise from the existing part instead of extending
     # the same parallel sweep. Their broad roots overlap the fitted scalp.
     for controls,width,material in [

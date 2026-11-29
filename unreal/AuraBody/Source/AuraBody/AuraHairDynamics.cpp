@@ -46,8 +46,8 @@ void UAuraHairDynamics::Initialize(AActor* Character, USkeletalMeshComponent* Fa
     for (auto* Part : Parts)
         if (Part->GetFName() == TEXT("AuraIllustratedHair")) Source = Part;
     UStaticMesh* Mesh = Source ? Source->GetStaticMesh() : nullptr;
-    // Only the new CPU-readable study opts in. Earlier hair remains static.
-    if (!Mesh || Mesh->GetFName() != TEXT("SM_StealthHair_V8") || !Mesh->bAllowCPUAccess ||
+    // Only prepared CPU-readable studies opt in. Earlier hair remains static.
+    if (!Mesh || (Mesh->GetFName() != TEXT("SM_StealthHair_V8") && Mesh->GetFName() != TEXT("SM_StealthHair_V9")) || !Mesh->bAllowCPUAccess ||
         !Mesh->GetRenderData() || Mesh->GetRenderData()->LODResources.IsEmpty() || Head->GetBoneIndex(TEXT("head")) == INDEX_NONE)
     { WriteStatus(); return; }
     const auto& LOD = Mesh->GetRenderData()->LODResources[0];
