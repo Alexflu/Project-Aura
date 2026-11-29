@@ -42,9 +42,9 @@ report is `Saved/Aura/stealth-striker-V6.json`; generated assets remain under Ep
 terms and are ignored by Git. They are not included under the source MIT license.
 The source script alone is insufficient without the installed MetaHuman assets.
 
-The configured V7 pair uses `ReplacesBodySurface=True`. `-AuraOriginalOutfit`
+The configured V8 pair uses `ReplacesBodySurface=True`. `-AuraOriginalOutfit`
 restores the assembled Techwear for comparison. Missing or incompatible assets
-retain the original outfit. `-AuraWardrobeStudy=V7` previews the local pair before
+retain the original outfit. `-AuraWardrobeStudy=V8` previews the local pair before
 saving a selection. Keep the fitted reference alongside both garment assets.
 
 ### Continuous violet seams V7
@@ -61,6 +61,21 @@ runtime tests verify that both intended slots load the new shader.
 Run it after authoring outfit V6. Its manifest is `Saved/Aura/stealth-seams-V7.json`.
 The fitted reference, tattoos, transformations, cloth proxies and coat solver are
 unchanged. The earlier V6 pair remains available with `-AuraWardrobeStudy=V6`.
+
+### Illustrated panels and finishes V8
+
+`tools/unreal_build_stealth_garment_detail.py` duplicates the V7 pair and adds
+charcoal fabric, satin leather side panels, angular violet piping, strap edges,
+subtle pocket/fly seams and subdued metal. All eight changed material slots are
+checked in the native outfit and conversation tests. The author compares saved
+LOD0 position/triangle hashes against V7 and preserves the skin slot and skeleton.
+Its manifest is `Saved/Aura/stealth-garment-detail-V8.json`.
+
+The hem and hardware geometry remain the V7 shape. The illustration's shorter
+crop and hanging buckle straps still need separate fitted geometry work; this
+pass does not paint exposed skin over fabric. Roll back with
+`-AuraWardrobeStudy=V7`, or select both V7 garment paths in `DefaultGame.ini`.
+The transformation garments and cloth solver are shared across these versions.
 
 ## Optional fitting reference: Epic Techwear
 

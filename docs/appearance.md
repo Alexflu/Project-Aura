@@ -19,8 +19,9 @@ expressive and attentive, with clear listening and speaking cues. The approved
 Stealth Striker artwork remains Aura's identity and visual target. This direction
 does not imply capabilities beyond the connected voice and companion systems.
 
-The selected outfit V7 preserves the fitted V6 geometry and replaces the crop
-and stocking seams' jagged color patches with narrow continuous violet lines.
+The selected outfit V8 preserves the fitted geometry and adds charcoal fabric,
+satin leather, angular violet panel piping and clearer strap edges. Its crop
+hem remains lower than the illustrated target; this is a material refinement.
 See [wardrobe](wardrobe.md) for the material authoring step and rollback option.
 
 On November 26 the user added **Kill la Kill** as inspiration for the project's
@@ -65,14 +66,14 @@ shader. Hair V8 adds bounded secondary tip motion, described below. A quieter ma
 violet tips move it toward the illustrated direction; its silhouette and facial
 proportions still need artist refinement.
 
-The selected local paths are `SK_StealthFace_V7` and `SM_StealthHair_V10` under
+The selected local paths are `SK_StealthFace_V8` and `SM_StealthHair_V11` under
 `/Game/Aura/Appearance`. The November 29 appearance and motion refinements are described below.
 Earlier V2 hair adds overlapping asymmetric fringe sections, fuller side layers
 and broader violet tips (92 tapered locks). Author that older version with
 `AURA_HAIR_VERSION=V2`; the earlier assets remain available.
 `[Aura.Appearance]` uses `FaceMesh` and `IllustratedHair` to select them.
 `-AuraIllustratedStudy` selects the first V1 pair for comparison;
-`-AuraHairStudy=V10` overrides its hair selection. `-AuraPortrait`
+`-AuraHairStudy=V11` overrides its hair selection. `-AuraPortrait`
 provides a close inspection camera. `-AuraPreviewImage` writes an optional
 transparent `appearance-preview.png` in that launch's data folder after warmup.
 `-AuraOriginalFace` restores the assembled
@@ -83,7 +84,7 @@ fallback. `-AuraOriginalMaterials` bypasses the runtime tint adjustments.
 The character blueprint creates dynamic materials, so face skin and eye styling
 use stable material slots. The face and exposed-body skin share a tint parameter;
 facial normal detail is reduced while expression controls remain active. The
-optional `FaceSkin=/Game/Aura/Appearance/M_StealthSkin_V10` selects the matte skin
+optional `FaceSkin=/Game/Aura/Appearance/M_StealthSkin_V11` selects the matte skin
 and graphic fill described below. Its rest-space neck mask
 removes the baked pale undershirt without editing the source texture or face.
 Rest height crosses the vertex/pixel boundary through a VertexInterpolator, and
@@ -102,7 +103,7 @@ restore the original skin shader and tint. The
 local eye instances use the original eye shader's procedural color controls,
 because its baked iris branch bypasses those controls. Original iris materials
 and gaze bones are preserved. Earlier studies leave eye geometry unchanged;
-Face V7 enlarges the eye region and surrounding lids together as described below.
+Faces V7 and V8 enlarge the eye region and surrounding lids together as described below.
 The original local report is
 `Saved/Aura/stealth-face-hair-V2.json`. The copied face/DNA remain
 Epic-derived assets, ignored by Git and outside the repository's MIT license.
@@ -127,8 +128,8 @@ curves on a cylindrical panel in the body's rest frame. It follows skinning and
 only replaces exposed-skin material slots, so the ink cannot float above the arm
 or project through a garment as a separate decal.
 
-`BodySkin=/Game/Aura/Appearance/M_StrikerTattooSkin_V8` selects the refined tattoo
-material; `-AuraTattooStudy=V8` previews it. The original `-AuraTattooStudy` flag
+`BodySkin=/Game/Aura/Appearance/M_StrikerTattooSkin_V9` selects the refined tattoo
+material; `-AuraTattooStudy=V9` previews it. The original `-AuraTattooStudy` flag
 still selects V1. Remove `BodySkin` to restore the V6 plain skin.
 The fitted V6 garments, transformations and cloth solver are unchanged. The
 manifest is `Saved/Aura/stealth-face-tattoos-V1.json`. This remains an intermediate
@@ -327,6 +328,50 @@ the native comparison image is `docs/images/stealth-striker-v11.png`. This is a
 more distinct illustrated study, still an intermediate likeness rather than a
 finished match to the artwork. Prior assets and the separate illustrated rig
 remain available.
+
+### Sharper face, split spikes and garment panels
+
+`tools/unreal_build_stealth_refinement_v10.py` authors the selected Face V8,
+Hair V11, FaceSkin V11 and TattooSkin V9, retaining Eye V4. Face V8 further
+tapers the side jaw, reduces mouth width and lip thickness, narrows the nasal
+base locally and raises the mouth corners by up to 0.24 cm. The eye region and
+surrounding lids enlarge together by up to 26 percent horizontally and 23 percent
+vertically, with a slight outer-eye tilt. Original eye depth, bone pivots, DNA,
+expression controls and the protected neck remain; the total displacement guard
+is still 2.8 cm. Native closed-blink, speaking and off-center gaze inspection is
+required because geometric bounds alone cannot establish expression fit.
+
+Skin V11 and TattooSkin V9 use a warmer shared palette and a higher graphic
+shadow floor. They retain V10's matte `DEFAULT_LIT` base and restrained emissive
+fill, with roughness 0.92 and specular 0.04. Only the outer eye wing is painted;
+the folding lids retain their original surface and lashes. The tattoo linework
+and rest-space wrapping are unchanged, as are the V4 eye materials.
+
+`tools/stealth_illustrated_hair_v2.py` authors Hair V11 with 77 locks, including
+full-length companion spikes. The shorter, unequal fringe exposes the eyes;
+split ends, forward violet side layers and broken painted streaks move the
+silhouette toward the illustrated head. It contains 24,252 authored vertices and
+7,620 pinned vertices; runtime seam duplication may increase these counts. The
+scalp is identical to V10, UV.y remains root-to-tip, and CPU-readable data keeps
+the existing 0.65 cm bounded motion and pause/disconnect behavior. The previous
+hair author and assets remain available.
+
+`tools/unreal_build_stealth_garment_detail.py` authors outfit V8 after the V7
+garment dependencies. New materials distinguish charcoal fabric, satin leather,
+angular violet panel piping and strap edges. Saved LOD0 position/triangle hashes
+match V7 exactly. This pass does not shorten the crop hem or add the illustration's
+hanging buckle straps; those silhouette differences remain. Voice, mouth and idle,
+conversation gestures, outfit transformations and Mantle cloth retain their
+existing behavior.
+
+Preview with `-AuraFaceStudy=V8 -AuraHairStudy=V11 -AuraSkinStudy=V11
+-AuraTattooStudy=V9 -AuraWardrobeStudy=V8`. The manifests are
+`Saved/Aura/stealth-refinement-V10.json` and
+`Saved/Aura/stealth-garment-detail-V8.json`; the native comparison image is
+`docs/images/stealth-striker-v12.png`. This remains an intermediate likeness:
+the face still has realistic proportions and the crown clumps remain smoother
+than the target's tousled layers. The illustrated rig remains intact and is the
+benchmark for further work.
 
 ## First material pass
 

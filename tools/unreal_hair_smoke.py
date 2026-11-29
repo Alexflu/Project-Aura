@@ -20,8 +20,8 @@ def main():
     checks=[]
     command=launch_command(installed_engine(),True)+[
         '-Unattended','-RenderOffscreen','-AuraDesktop','-AuraCaptureOnly','-AuraPortrait',
-        '-AuraPreviewImage','-AuraHairPreview','-AuraTelemetry','-AuraWardrobeStudy=V7',
-        '-AuraHairStudy=V10','-AuraFaceStudy=V7','-AuraSkinStudy=V10','-AuraTattooStudy=V8',
+        '-AuraPreviewImage','-AuraHairPreview','-AuraTelemetry','-AuraWardrobeStudy=V8',
+        '-AuraHairStudy=V11','-AuraFaceStudy=V8','-AuraSkinStudy=V11','-AuraTattooStudy=V9',
         f'-AuraDataDir={folder}','-abslog='+str(folder/'renderer.log')]
     with (folder/'console.log').open('w') as output:
         process=subprocess.Popen(command,env=runtime_environment(),stdout=output,stderr=subprocess.STDOUT)
@@ -65,9 +65,9 @@ def main():
             else:raise RuntimeError('Hair renderer did not become ready')
             log=(folder/'renderer.log').read_text(errors='replace')
             assert 'Default Material will be used in game' not in log
-            assert 'SM_StealthHair_V10 attached to head' in log
-            assert 'uses M_StealthSkin_V10' in log and 'uses M_StrikerTattooSkin_V8' in log
-            assert ready['vertices']>=17952 and ready['pinned_vertices']>=5856
+            assert 'SM_StealthHair_V11 attached to head' in log
+            assert 'uses M_StealthSkin_V11' in log and 'uses M_StrikerTattooSkin_V9' in log
+            assert ready['vertices']>=24252 and ready['pinned_vertices']>=7620
             checks.append('moving_mesh_and_original_materials_loaded')
             quiet=pump(1)
             assert all(s['root_offset_cm']==0 for s in quiet)

@@ -39,7 +39,7 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
 {
 #if WITH_EDITOR
     // Never author into an assembled or third-party asset.
-    if ((StyleVersion < 1 || StyleVersion > 7) || !FaceCopy || !FaceCopy->GetPathName().StartsWith(TEXT("/Game/Aura/Appearance/")) ||
+    if ((StyleVersion < 1 || StyleVersion > 8) || !FaceCopy || !FaceCopy->GetPathName().StartsWith(TEXT("/Game/Aura/Appearance/")) ||
         FaceCopy->FindMorphTarget(TEXT("AuraStealthFace"))) return false;
     if (FaceCopy->GetRefSkeleton().FindBoneIndex(TEXT("FACIAL_C_Jaw")) == INDEX_NONE) return false;
     for (int32 LOD = 0; LOD < FaceCopy->GetLODNum(); ++LOD)
@@ -140,6 +140,20 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
                     Delta.X -= P.X * .10f * FineNose;
                 }
                 Delta *= EyeSafe * FaceOnly;
+                if (StyleVersion >= 8)
+                {
+                    // Carry the illustrated taper around the side of the jaw,
+                    // rather than only compressing the front-facing chin.
+                    const float SideFace = FMath::SmoothStep(-1.f, 6.f, P.Y) * FaceOnly;
+                    Delta.X -= P.X * .075f * Bell(P.Z, 155.1f, 3.f) * SideFace * EyeSafe;
+                    Delta.Y -= .22f * FineNose * EyeSafe;
+                    Delta.X -= P.X * .18f * Bell(P.Z, 158.1f, 1.1f) * Bell(P.X, 0.f, 2.4f) * Front * EyeSafe;
+                    Delta.X -= P.X * .10f * Lips * EyeSafe;
+                    Delta.Z -= (P.Z - 155.4f) * .15f * Lips * EyeSafe;
+                    // A restrained upturn follows both inner and outer lip
+                    // surfaces. Speech and expression controls remain additive.
+                    Delta.Z += .24f * Bell(FMath::Abs(P.X), 2.5f, .9f) * Bell(P.Z, 155.5f, .75f) * Front;
+                }
                 if (StyleVersion >= 7)
                 {
                     // Enlarge the eye surface and surrounding lids together,
@@ -147,8 +161,10 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
                     // lid pivots unchanged; native blink/gaze checks validate fit.
                     const float EyeRegion = (1.f - FMath::SmoothStep(1.8f, 3.1f, EyeDistance)) * Front;
                     const float EyeX = FMath::Sign(P.X) * 3.17f;
-                    Delta.X += (P.X - EyeX) * .18f * EyeRegion;
-                    Delta.Z += (P.Z - 162.33f) * .13f * EyeRegion;
+                    Delta.X += (P.X - EyeX) * (StyleVersion >= 8 ? .26f : .18f) * EyeRegion;
+                    Delta.Z += (P.Z - 162.33f) * (StyleVersion >= 8 ? .23f : .13f) * EyeRegion;
+                    if (StyleVersion >= 8)
+                        Delta.Z += (FMath::Abs(P.X) - 3.17f) * .12f * EyeRegion;
                 }
             }
             const float Limit = StyleVersion >= 7 ? 2.8f : 2.f;
