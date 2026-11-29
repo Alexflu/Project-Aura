@@ -49,6 +49,7 @@ public:
     bool bFace = false;
     bool bStyledFace = false;
     bool bIllustratedEyes = false;
+    bool bGraphicFace = false;
 
     virtual void PreUpdate(UAnimInstance* Instance, float DeltaSeconds) override
     {
@@ -85,7 +86,8 @@ public:
             CachedTarget = TargetMesh;
             bStyledFace = bFace && TargetMesh->FindMorphTarget(TEXT("AuraStealthFace"));
             bIllustratedEyes = bStyledFace && (TargetMesh->GetFName() == TEXT("SK_StealthFace_V3") ||
-                TargetMesh->GetFName() == TEXT("SK_StealthFace_V4") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V5") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V6"));
+                TargetMesh->GetFName() == TEXT("SK_StealthFace_V4") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V5") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V6") || TargetMesh->GetFName() == TEXT("SK_StealthFace_V7"));
+            bGraphicFace = bStyledFace && TargetMesh->GetFName() == TEXT("SK_StealthFace_V7");
             SourceReference = SourceRef.GetRefBonePose();
             for (int32 I = 0; I < SourceReference.Num(); ++I)
             {
@@ -156,8 +158,8 @@ public:
             if (bIllustratedEyes)
             {
                 // Use the existing lid rig for a slightly more open illustrated
-                // eye. Yield completely to the closing blink; no globe resizing.
-                const float OpenEye = .16f * FMath::Square(1.f - Blink);
+                // eye. Yield completely to the closing blink.
+                const float OpenEye = (bGraphicFace ? .30f : .16f) * FMath::Square(1.f - Blink);
                 Output.Curve.Set(TEXT("CTRL_expressions_eyeWidenL"), OpenEye);
                 Output.Curve.Set(TEXT("CTRL_expressions_eyeWidenR"), OpenEye);
             }

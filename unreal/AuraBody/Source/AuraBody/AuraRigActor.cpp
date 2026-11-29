@@ -143,6 +143,7 @@ void AAuraRigActor::UpdatePose(float DeltaSeconds)
     bAuthoredPoseApplied = UseAuthored;
     WalkWeight = FMath::FInterpTo(WalkWeight, Behavior->bMoving ? 1.f : 0.f, DeltaSeconds, 7);
     WaveWeight = FMath::FInterpTo(WaveWeight, Behavior->Gesture == TEXT("wave") ? 1.f : 0.f, DeltaSeconds, 7);
+    ExplainWeight = FMath::FInterpTo(ExplainWeight, Behavior->Gesture == TEXT("explain") ? 1.f : 0.f, DeltaSeconds, 5);
     const bool Nodding = Behavior->Gesture == TEXT("nod");
     if (Nodding && !bWasNodding && NodWeight < .01f) NodTime = 0;
     // Keep a fading nod's phase if it is retriggered, avoiding a restart snap.
@@ -199,11 +200,20 @@ void AAuraRigActor::UpdatePose(float DeltaSeconds)
         }
         if (Name == TEXT("upperarm_r"))
         {
-            Rotate(FVector::YAxisVector, (UseAuthored ? 0 : -35) + 110 * WaveWeight);
+            // A small open forearm gesture for explanation; unlike the wave,
+            // it stays below shoulder level and leaves the stance grounded.
+            Rotate(FVector::YAxisVector, (UseAuthored ? 0 : -35) + 110 * WaveWeight + 22 * ExplainWeight);
+            Rotate(FVector::XAxisVector, -12 * ExplainWeight);
             if (!UseAuthored) Rotate(FVector::XAxisVector, Stride * 12 * (1 - WaveWeight));
         }
-        if (Name == TEXT("lowerarm_r")) Rotate(FVector::YAxisVector, 35 * WaveWeight);
-        if (Name == TEXT("hand_r")) Rotate(FVector::YAxisVector, FMath::Sin(MotionTime * 10) * 18 * WaveWeight);
+        if (Name == TEXT("lowerarm_r")) Rotate(FVector::YAxisVector, 35 * WaveWeight + 55 * ExplainWeight);
+        if (Name == TEXT("hand_r"))
+        {
+            Rotate(FVector::YAxisVector, FMath::Sin(MotionTime * 10) * 18 * WaveWeight + 8 * ExplainWeight);
+            // Turn the palm around the posed forearm, not the stage vertical.
+            const FVector ForearmAxis = (Pose[Index].GetTranslation() - Pose[Parents[Index]].GetTranslation()).GetSafeNormal();
+            Rotate(ForearmAxis, 65 * ExplainWeight);
+        }
         Pose[Index].SetRotation((Offset * Pose[Index].GetRotation()).GetNormalized());
         // Write all local transforms together. Per-bone component-space setters
         // would use the previous frame's parent transforms while posing children.

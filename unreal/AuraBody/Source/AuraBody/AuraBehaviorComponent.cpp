@@ -72,7 +72,7 @@ void UAuraBehaviorComponent::TickComponent(float DeltaTime, ELevelTick TickType,
         !Object->TryGetStringField(TEXT("mode"), NewMode) ||
         !(NewMode == TEXT("idle") || NewMode == TEXT("listening") || NewMode == TEXT("speaking")) ||
         !Object->TryGetStringField(TEXT("gesture"), NewGesture) ||
-        !(NewGesture == TEXT("none") || NewGesture == TEXT("wave") || NewGesture == TEXT("nod")) ||
+        !(NewGesture == TEXT("none") || NewGesture == TEXT("wave") || NewGesture == TEXT("nod") || NewGesture == TEXT("explain")) ||
         !Object->TryGetStringField(TEXT("expression"), NewExpression) ||
         !(NewExpression == TEXT("neutral") || NewExpression == TEXT("happy") ||
           NewExpression == TEXT("curious") || NewExpression == TEXT("concerned")) ||

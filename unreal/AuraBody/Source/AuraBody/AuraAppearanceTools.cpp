@@ -39,7 +39,7 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
 {
 #if WITH_EDITOR
     // Never author into an assembled or third-party asset.
-    if ((StyleVersion < 1 || StyleVersion > 6) || !FaceCopy || !FaceCopy->GetPathName().StartsWith(TEXT("/Game/Aura/Appearance/")) ||
+    if ((StyleVersion < 1 || StyleVersion > 7) || !FaceCopy || !FaceCopy->GetPathName().StartsWith(TEXT("/Game/Aura/Appearance/")) ||
         FaceCopy->FindMorphTarget(TEXT("AuraStealthFace"))) return false;
     if (FaceCopy->GetRefSkeleton().FindBoneIndex(TEXT("FACIAL_C_Jaw")) == INDEX_NONE) return false;
     for (int32 LOD = 0; LOD < FaceCopy->GetLODNum(); ++LOD)
@@ -127,9 +127,32 @@ bool UAuraAppearanceTools::AddStealthFaceMorph(USkeletalMesh* FaceCopy, int32 St
                     const float Chin = Bell(P.X, 0.f, 3.f) * Bell(P.Z, 152.3f, 1.6f) * Front;
                     Delta.X -= P.X * .035f * Chin;
                 }
+                if (StyleVersion >= 7)
+                {
+                    // A distinct illustrated proportion study: shorten the
+                    // lower face and simplify the nose/mouth silhouette while
+                    // leaving the neck and reference bones intact.
+                    Delta.Z += .65f * Bell(P.Z, 153.4f, 3.2f) * Front;
+                    Delta.X -= P.X * .17f * Lips;
+                    Delta.Y -= .22f * Lips;
+                    Delta.Z -= (P.Z - 155.4f) * .12f * Lips;
+                    Delta.Y -= .45f * FineNose;
+                    Delta.X -= P.X * .10f * FineNose;
+                }
                 Delta *= EyeSafe * FaceOnly;
+                if (StyleVersion >= 7)
+                {
+                    // Enlarge the eye surface and surrounding lids together,
+                    // around their original centers. Keep depth and all gaze/
+                    // lid pivots unchanged; native blink/gaze checks validate fit.
+                    const float EyeRegion = (1.f - FMath::SmoothStep(1.8f, 3.1f, EyeDistance)) * Front;
+                    const float EyeX = FMath::Sign(P.X) * 3.17f;
+                    Delta.X += (P.X - EyeX) * .18f * EyeRegion;
+                    Delta.Z += (P.Z - 162.33f) * .13f * EyeRegion;
+                }
             }
-            if (Delta.ContainsNaN() || Delta.Size() > 2.f) return false;
+            const float Limit = StyleVersion >= 7 ? 2.8f : 2.f;
+            if (Delta.ContainsNaN() || Delta.Size() > Limit) return false;
             Deltas[Vertex] = Delta;
         }
         if (!FaceCopy->CommitMeshDescription(LOD)) return false;

@@ -6,6 +6,12 @@ Striker's black halter crop, shorts, straps and boots with violet details.
 The assembled Ada MetaHuman is a temporary body, not a change
 to that direction.
 
+The illustrated rig's `aura/assets/aura-illustrated-rig/head.png` is also a visual
+benchmark for the face and hair. That rig remains intact and selectable in the
+2D model library. Native passes must be judged against the illustrated likeness
+as well as animation checks; passing a technical check does not establish a
+finished character design.
+
 ## Art and animation direction
 
 The broader experience is a Cortana-esque GPT companion: voice-first,
@@ -59,14 +65,14 @@ shader. Hair V8 adds bounded secondary tip motion, described below. A quieter ma
 violet tips move it toward the illustrated direction; its silhouette and facial
 proportions still need artist refinement.
 
-The selected local paths are `SK_StealthFace_V6` and `SM_StealthHair_V9` under
+The selected local paths are `SK_StealthFace_V7` and `SM_StealthHair_V10` under
 `/Game/Aura/Appearance`. The November 29 appearance and motion refinements are described below.
 Earlier V2 hair adds overlapping asymmetric fringe sections, fuller side layers
 and broader violet tips (92 tapered locks). Author that older version with
 `AURA_HAIR_VERSION=V2`; the earlier assets remain available.
 `[Aura.Appearance]` uses `FaceMesh` and `IllustratedHair` to select them.
 `-AuraIllustratedStudy` selects the first V1 pair for comparison;
-`-AuraHairStudy=V9` overrides its hair selection. `-AuraPortrait`
+`-AuraHairStudy=V10` overrides its hair selection. `-AuraPortrait`
 provides a close inspection camera. `-AuraPreviewImage` writes an optional
 transparent `appearance-preview.png` in that launch's data folder after warmup.
 `-AuraOriginalFace` restores the assembled
@@ -77,8 +83,8 @@ fallback. `-AuraOriginalMaterials` bypasses the runtime tint adjustments.
 The character blueprint creates dynamic materials, so face skin and eye styling
 use stable material slots. The face and exposed-body skin share a tint parameter;
 facial normal detail is reduced while expression controls remain active. The
-optional `FaceSkin=/Game/Aura/Appearance/M_StealthSkin_V9` selects a simpler skin
-shader with lightly softened baked facial features. Its rest-space neck mask
+optional `FaceSkin=/Game/Aura/Appearance/M_StealthSkin_V10` selects the matte skin
+and graphic fill described below. Its rest-space neck mask
 removes the baked pale undershirt without editing the source texture or face.
 Rest height crosses the vertex/pixel boundary through a VertexInterpolator, and
 the material explicitly supports morph targets. This shader omits animated wrinkle
@@ -94,8 +100,10 @@ V5 adds the graphic brow/eye treatment described below.
 `-AuraSkinStudy=V5` previews it; remove `FaceSkin` to
 restore the original skin shader and tint. The
 local eye instances use the original eye shader's procedural color controls,
-because its baked iris branch bypasses those controls. Original iris materials,
-eye geometry and gaze bones are preserved. The local report is
+because its baked iris branch bypasses those controls. Original iris materials
+and gaze bones are preserved. Earlier studies leave eye geometry unchanged;
+Face V7 enlarges the eye region and surrounding lids together as described below.
+The original local report is
 `Saved/Aura/stealth-face-hair-V2.json`. The copied face/DNA remain
 Epic-derived assets, ignored by Git and outside the repository's MIT license.
 
@@ -119,8 +127,8 @@ curves on a cylindrical panel in the body's rest frame. It follows skinning and
 only replaces exposed-skin material slots, so the ink cannot float above the arm
 or project through a garment as a separate decal.
 
-`BodySkin=/Game/Aura/Appearance/M_StrikerTattooSkin_V7` selects the refined tattoo
-material; `-AuraTattooStudy=V7` previews it. The original `-AuraTattooStudy` flag
+`BodySkin=/Game/Aura/Appearance/M_StrikerTattooSkin_V8` selects the refined tattoo
+material; `-AuraTattooStudy=V8` previews it. The original `-AuraTattooStudy` flag
 still selects V1. Remove `BodySkin` to restore the V6 plain skin.
 The fitted V6 garments, transformations and cloth solver are unchanged. The
 manifest is `Saved/Aura/stealth-face-tattoos-V1.json`. This remains an intermediate
@@ -251,7 +259,7 @@ remain static. This is restrained secondary animation, with no strand, scalp or
 environment collision solver; it does not replace the garment cloth simulation.
 
 `tools/unreal_hair_smoke.py` checks the real rendered mesh through nods, gaze,
-pause, resume, disconnect and teleport. Its last run measured 22,860 runtime
+pause, resume, disconnect and teleport. The Hair V8 run measured 22,860 runtime
 vertices (including seam duplicates), 7,380 pinned vertices, zero root motion and
 a 0.53 cm peak tip offset. `hair-status.json` reports bounds and update timing.
 `-AuraHairPreview` optionally captures a short sequence after a nod for visual
@@ -283,6 +291,43 @@ Preview with `-AuraFaceStudy=V6 -AuraHairStudy=V9 -AuraSkinStudy=V9
 `Saved/Aura/stealth-refinement-V8.json`. Prior versions remain available. This
 remains an intermediate likeness to the approved artwork.
 
+### Illustrated proportions, clumped hair and matte shading
+
+`tools/unreal_build_stealth_refinement_v9.py` authors Face V7, Hair V10,
+FaceSkin V10, Eye V4 and TattooSkin V8. The illustrated rig's head is an explicit
+comparison target. Face V7 makes the lower face more compact and reduces nose
+and lip projection. It also enlarges the eye surface and surrounding lids
+together, by up to 18 percent horizontally and 13 percent vertically around
+the original eye centers. Depth, gaze/lid pivots, skeleton and expression
+controls remain unchanged. The new study has a 2.8 cm authoring displacement
+limit; earlier studies retain their 2 cm limit. Because the eye shape changes,
+native blink and off-center gaze inspection are required alongside curve tests.
+
+Skin V10 combines a half-strength lit base with normal-based graphic emissive
+fill at approximately 0.55 of the unscaled skin color before its tone bands.
+It uses `DEFAULT_LIT`, roughness 0.92 and specular 0.04, retaining local form and
+scene shadows while softening the photographic skin treatment. Lip/nose
+contrast is deliberately retained. The original folding lids and lashes remain;
+only the outer eye wing is painted. Eye V4 reduces iris/sclera detail and veins
+while keeping the violet palette. TattooSkin V8 applies the same warm matte
+treatment to the body and retains V7's original tattoo linework and mapping.
+
+`tools/stealth_illustrated_hair.py` replaces the stacked thin locks with 56
+broader curved clumps, a lifted asymmetric crown, shorter exposed-temple layers
+and selected split ends. The main fringe stays dark with cool painted
+highlights. Violet begins at 28 percent of the underlayer length and reaches
+the brighter `(0.36, 0.045, 0.64)` tip color. The unchanged scalp and root-to-tip
+UV convention preserve bounded hair dynamics. There are 17,952 authored
+vertices, including 5,856 pinned vertices; runtime seam duplication can increase
+those counts. The 0.65 cm motion cap and pause/disconnect behavior remain.
+
+Preview with `-AuraFaceStudy=V7 -AuraHairStudy=V10 -AuraSkinStudy=V10
+-AuraTattooStudy=V8`. The manifest is `Saved/Aura/stealth-refinement-V9.json` and
+the native comparison image is `docs/images/stealth-striker-v11.png`. This is a
+more distinct illustrated study, still an intermediate likeness rather than a
+finished match to the artwork. Prior assets and the separate illustrated rig
+remain available.
+
 ## First material pass
 
 `AuraAppearance.cpp` applies a runtime palette to the assembled character: dark
@@ -310,6 +355,22 @@ a 35 ms attack and 65 ms release. Quiet gaps close smoothly; sustained silence
 fully closes the mouth. Pause or a lost producer clears it immediately. The
 ChatGPT audio follower and its stored opt-in are unchanged; this remains
 volume-driven animation, not phoneme recognition.
+
+`aura/conversation_presence.py` now decorates neutral desktop snapshots with
+conversational posture, occasional nods, a restrained explanatory hand gesture,
+small glances and brow movement. It uses actual connection/playback state;
+it does not interpret conversation text or infer the user's emotions. A short
+speech-gap hold avoids restarting the pose at every quiet syllable without
+inventing mouth amplitude.
+
+The standard ChatGPT output follower supplies speaking behavior. When the
+optional local direct-chat host provides fresh call/microphone and task-state
+signals, the same layer also supplies attentive listening and a thinking glance.
+Wake-word standby does not count as active listening, and an output-only audio
+connection cannot establish that the user is speaking. Explicit gestures,
+expressions, posture and gaze take priority. Pause, stop, stale transport and
+source changes clear or suspend the automatic cues. The existing voice transport,
+audio amplitude, wardrobe requests and cloth solver remain independent.
 
 A small additive upper-body layer uses a 4.8-second breathing cycle and head
 offsets below one degree per axis. It leaves root, pelvis and leg transforms to

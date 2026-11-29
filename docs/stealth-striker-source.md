@@ -1,16 +1,19 @@
 # Stealth Striker source checkpoint
 
-The local 3D study follows `aura/assets/approved-direction.png`, using the
-far-right Stealth Striker outfit. It currently selects Face V6, Hair V9,
-FaceSkin V9, Eye V3, TattooSkin V7 and fitted outfit V7. It is an intermediate likeness,
+The local 3D study follows `aura/assets/approved-direction.png` and the illustrated
+rig's `aura/assets/aura-illustrated-rig/head.png`, using the far-right Stealth
+Striker outfit. It currently selects Face V7, Hair V10, FaceSkin V10, Eye V4,
+TattooSkin V8 and fitted outfit V7. It is an intermediate likeness,
 with further facial proportion, shading and hair silhouette work remaining.
 
-![Native Stealth Striker render](images/stealth-striker-v10.png)
+![Native Stealth Striker render](images/stealth-striker-v11.png)
 
-This pass curves and flattens the purple fringe, shortens the tattoo-side hair,
-softens the mouth and nose contour, and replaces long tattoo prongs with curls.
-Hair V9 retains small, bounded tip movement during turns and nods, with pinned
-roots. The violet eyes, continuous outfit seams and original face rig remain.
+This pass makes the face more compact, enlarges the eye region and closing lids
+together, and combines matte lighting with restrained graphic fill. Hair V10
+uses 56 broader curved clumps, a coherent dark fringe and violet underlayers.
+TattooSkin V8 keeps the existing ink in the new warm skin treatment. The
+illustrated rig remains selectable; its visual quality is a benchmark for this
+3D work. Technical checks alone do not establish a finished likeness.
 
 The image is an actual transparent native-renderer capture. The repository
 contains the original authoring code and tattoo vectors, not the copied
@@ -24,6 +27,11 @@ relicense them. See [appearance](appearance.md) and [wardrobe](wardrobe.md).
   change. No microphone capture, transcript access or phoneme recognition.
 - A bounded speaking mouth, silence closure, blinks, gaze, expressions and quiet
   grounded idle, with pause and producer-disconnect handling.
+- Conversational posture, sparse nods and explanatory hand gestures, glances and
+  brow movement driven by playback state. The optional local direct-chat host
+  also provides listening/thinking signals; the output follower alone does not
+  know microphone or conversation state. Explicit cues take priority and mouth
+  amplitude is preserved. No user-emotion inference or voice-transport change.
 - A reversible Stealth Striker/Violet Mantle transformation with staged unfolding
   and settling. Clothing requests are separate from voice and behavior input.
 - Mantle cloth with 714 particles and 21 fitted body collision proxies. It has no
@@ -62,7 +70,10 @@ On a new local assembly, author in this order:
 6. Run `unreal_build_stealth_seams.py` for the refined V7 garment materials.
 7. Run `unreal_build_stealth_refinement_v8.py` for Face V6, Hair/Skin V9 and
    TattooSkin V7. Hair V9 includes the CPU-readable data needed for tip motion.
-8. Launch `Launch Aura Desktop.cmd`. `DefaultGame.ini` selects the current set.
+8. Run `unreal_build_stealth_refinement_v9.py` for Face V7, Hair/Skin V10,
+   Eye V4 and TattooSkin V8. Its original clump geometry and materials live in
+   `stealth_illustrated_hair.py`; Hair V10 includes CPU-readable motion data.
+9. Launch `Launch Aura Desktop.cmd`. `DefaultGame.ini` selects the current set.
 
 Scripts preserve existing versioned assets instead of overwriting local edits.
 Close the desktop renderer when authoring materials. Each authoring step writes
@@ -71,13 +82,26 @@ assets retain the assembled fallback, so a fallback is not a completed art check
 
 ## Validation
 
-On November 29, 2026, source checks passed 131 Python tests (including
+The previous V10 checkpoint passed 131 Python tests (including
 the real MCP subprocess checks), the task-memory/restart GUI smoke, and the
 standard GUI smoke on the Windows development host. The native editor build,
 ten `Aura.Presence`/`Aura.Wardrobe` automation tests, 25 face/motion checks,
 25 outfit/material/cloth checks and 10 hair-motion checks passed. Sampled cloth vertices had zero
 penetration against the fitted body proxies. This is not a clean-machine package
 test or proof of collision-free motion in every pose.
+
+For the illustrated V11 study, 144 tests passed against the exact staged Python
+source, alongside both GUI checks. Native verification includes 10 automation
+tests, 25 face/motion checks, 25 outfit/material/cloth checks, 10 hair checks and
+12 conversation integration checks. The conversation test uses the regular
+desktop snapshot path with synthetic connection and speaker signals, and checks
+actual evaluated head, eye, brow, jaw and wrist movement. It also transforms
+both outfits during speech and verifies pause and producer recovery. This is
+not a live microphone or ChatGPT-call test.
+
+Native portraits were inspected with closed blinks, speaking and left/right/up
+gaze after the eye-region change. These sampled views do not establish fit for
+every possible expression or extreme pose.
 
 Run `python -m unittest discover -s tests -v` with the desktop and MCP requirements
 installed. `tools/continuity_smoke.py` checks the task-memory widgets and restart
@@ -87,12 +111,15 @@ automation groups check mouth/idle bounds, rig compatibility, cloth and transiti
 The native integration checks are:
 
 ```powershell
-python tools/unreal_runtime_smoke.py --engine-root "$engine" --metahuman --offscreen --face-study V6 --hair-study V9 --skin-study V9 --tattoo-version V7 --wardrobe-study V7
+python tools/unreal_runtime_smoke.py --engine-root "$engine" --metahuman --offscreen --face-study V7 --hair-study V10 --skin-study V10 --tattoo-version V8 --wardrobe-study V7
 python tools/unreal_outfit_smoke.py
 python tools/unreal_hair_smoke.py
+python tools/unreal_conversation_smoke.py --preview
 ```
 
 They use synthetic mouth input and inspect actual evaluated bones, material
 loading, transformation state and cloth contacts. A live ChatGPT audio call must
 be verified separately. Appearance captures use `-AuraPreviewImage`, optionally
 `-AuraPortrait`, `-AuraBust`, `-AuraTattooCloseup` or `-AuraBlinkPreview`.
+`-AuraConversationPreview` optionally captures up to 240 native frames for
+visual inspection; normal desktop launches do not record them.

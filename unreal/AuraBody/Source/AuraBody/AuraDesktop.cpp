@@ -186,6 +186,13 @@ void UAuraDesktop::TickComponent(float Dt, ELevelTick TickType, FActorComponentT
         if (Behavior && (HairPreviewFrame > 0 || Behavior->Gesture == TEXT("nod")))
             PreviewName = FString::Printf(TEXT("hair-%03d.png"), HairPreviewFrame++);
     }
+    if (PreviewName.IsEmpty() && PresentedFrames > 180 && ConversationPreviewFrame < 240 && PresentedFrames % 6 == 0 &&
+        FParse::Param(FCommandLine::Get(), TEXT("AuraConversationPreview")))
+    {
+        const auto* Behavior = GetOwner()->FindComponentByClass<UAuraBehaviorComponent>();
+        if (Behavior && (ConversationPreviewFrame > 0 || Behavior->Mode != TEXT("idle")))
+            PreviewName = FString::Printf(TEXT("conversation-%03d.png"), ConversationPreviewFrame++);
+    }
     if (!PreviewName.IsEmpty())
     {
         TArray<FColor> StraightPixels;

@@ -35,6 +35,7 @@ private:
     float MotionTime = 0;
     float WalkWeight = 0;
     float WaveWeight = 0;
+    float ExplainWeight = 0;
     float NodWeight = 0;
     float NodTime = 0;
     float AttentiveWeight = 0;

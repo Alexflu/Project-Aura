@@ -11,6 +11,7 @@ import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from aura.embodied_speech import EmbodiedSpeech
+from aura.conversation_presence import ConversationPresence, decorate_desktop_snapshot
 from aura.embodiment import write_snapshot
 from aura.core import Store, AuraError
 from aura.continuity import ContinuityStore
@@ -27,6 +28,7 @@ class DesktopControls:
         self.memory_panel = None
         self.memory_refresh_at = 0
         self.bridge = EmbodiedSpeech()
+        self.conversation_presence = ConversationPresence()
         self.voice_follow = FollowAppMeter("ChatGPT.exe")
         self.follow_voice = tk.BooleanVar(value=self.store.desktop_voice())
         self.voice_report_at = 0
@@ -119,6 +121,8 @@ class DesktopControls:
     def set_voice_following(self):
         try:
             self.store.set_desktop_voice(self.follow_voice.get())
+            if self.follow_voice.get() and hasattr(self, "conversation_presence"):
+                self.conversation_presence.reset()
             self.voice_follow.reset()
             self.last_error = ""
         except (AuraError, sqlite3.Error) as exc:
@@ -135,7 +139,7 @@ class DesktopControls:
             snapshot["mode"] = "speaking" if snapshot["mouth_open"] else "idle"
         else:
             self.voice_follow.reset()
-        return snapshot
+        return decorate_desktop_snapshot(self, snapshot, dt)
 
     def voice_status(self):
         if self.bridge.behavior.paused:
@@ -153,6 +157,8 @@ class DesktopControls:
         if not self.ready or self.bridge.behavior.paused:
             return
         try:
+            if hasattr(self, "conversation_presence"):
+                self.conversation_presence.reset()
             self.bridge.speak(self.entry.get())
             self.last_error = ""
         except Exception as exc:
@@ -161,6 +167,8 @@ class DesktopControls:
 
     def stop(self):
         self.bridge.stop()
+        if hasattr(self, "conversation_presence"):
+            self.conversation_presence.reset(suspended=True)
         self.follow_voice.set(False)
         self.set_voice_following()
 

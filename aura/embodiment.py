@@ -40,7 +40,7 @@ def validate_command(value):
         params["duration_s"] = number(params["duration_s"], .05, 10)
     if "intensity" in params:
         params["intensity"] = number(params["intensity"], 0, 1)
-    if action == "gesture" and params["name"] not in ("wave", "nod"):
+    if action == "gesture" and params["name"] not in ("wave", "nod", "explain"):
         raise ValueError("Unsupported gesture")
     if action == "expression" and params["name"] not in ("neutral", "happy", "curious", "concerned"):
         raise ValueError("Unsupported expression")
