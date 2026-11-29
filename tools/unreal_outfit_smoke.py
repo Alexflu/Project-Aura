@@ -25,8 +25,8 @@ def main():
     write_snapshot(folder/'wardrobe-request.json', dict(version=1, id='leftover', session=controller.session, target='mantle'))
     command = launch_command(installed_engine(), True) + ['-Unattended', '-RenderOffscreen', '-AuraDesktop',
         '-AuraCaptureOnly', '-AuraPreviewImage', '-AuraTransformationPreview', '-AuraClothPreview',
-        '-AuraWardrobeStudy=V6', '-AuraHairStudy=V6', '-AuraFaceStudy=V5', '-AuraSkinStudy=V7',
-        '-AuraTattooStudy=V5', '-AuraTelemetry', f'-AuraDataDir={folder}',
+        '-AuraWardrobeStudy=V6', '-AuraHairStudy=V7', '-AuraFaceStudy=V5', '-AuraSkinStudy=V8',
+        '-AuraTattooStudy=V6', '-AuraTelemetry', f'-AuraDataDir={folder}',
         '-abslog='+str(folder/'renderer.log')]
     with (folder/'console.log').open('w') as output:
         process = subprocess.Popen(command, env=runtime_environment(), stdout=output, stderr=subprocess.STDOUT)
@@ -61,8 +61,9 @@ def main():
             else: raise RuntimeError('No ready transformation renderer: '+str(client.status()))
             render_log=(folder/'renderer.log').read_text(errors='replace')
             assert 'Default Material will be used in game' not in render_log
-            assert 'SM_StealthHair_V6 attached to head' in render_log
+            assert 'SM_StealthHair_V7 attached to head' in render_log
             assert 'omitted eyebrow groom for illustrated skin' in render_log
+            assert all('selected eye material MI_StealthEye_'+side+'_V3' in render_log for side in ('L','R'))
             checks.append('refined_hair_and_materials_loaded_without_shader_fallback')
             assert state['outfit'] == 'stealth' and state['serial'] == 0 and state['visible_parts'] == 0
             checks.append('leftover_request_ignored')

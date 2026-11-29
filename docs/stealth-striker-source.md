@@ -1,14 +1,14 @@
 # Stealth Striker source checkpoint
 
 The local 3D study follows `aura/assets/approved-direction.png`, using the
-far-right Stealth Striker outfit. It currently selects Face V5, Hair V6,
-FaceSkin V7, TattooSkin V5 and fitted outfit V6. It is an intermediate likeness,
+far-right Stealth Striker outfit. It currently selects Face V5, Hair V7,
+FaceSkin V8, Eye V3, TattooSkin V6 and fitted outfit V6. It is an intermediate likeness,
 with further facial proportion, shading and hair silhouette work remaining.
 
-![Native Stealth Striker render](images/stealth-striker-v6.png)
+![Native Stealth Striker render](images/stealth-striker-v7.png)
 
-This pass compacts the lower face and nose, softens lip shading, staggers the
-spiky purple hair and refines the shoulder tattoo's curls and negative space.
+This pass lifts the spiky crown, clarifies the violet eyes, softens facial shading
+and adds feathered detail to the shoulder tattoo while retaining the face rig.
 
 The image is an actual transparent native-renderer capture. The repository
 contains the original authoring code and tattoo vectors, not the copied
@@ -52,8 +52,8 @@ On a new local assembly, author in this order:
    first face morph, simplified skin and violet iris materials.
 3. Run `unreal_build_stealth_face_tattoos.py`, then
    `unreal_build_stealth_refinement_v3.py`, `unreal_build_stealth_refinement_v4.py`,
-   `unreal_build_stealth_refinement_v5.py` and
-   `unreal_build_stealth_refinement_v6.py` for their versioned dependencies.
+   `unreal_build_stealth_refinement_v5.py`, `unreal_build_stealth_refinement_v6.py`
+   and `unreal_build_stealth_refinement_v7.py` for their versioned dependencies.
 4. Run `unreal_build_mantle_v2.py` for the subdivided transformation garments.
    Its shared helpers live in `unreal_build_mantle.py`.
 5. Launch `Launch Aura Desktop.cmd`. `DefaultGame.ini` selects the current set.
@@ -65,7 +65,7 @@ assets retain the assembled fallback, so a fallback is not a completed art check
 
 ## Validation
 
-On November 27, 2026, the exact staged source passed 131 Python tests (including
+On November 29, 2026, the exact staged source passed 131 Python tests (including
 the real MCP subprocess checks), the task-memory/restart GUI smoke, and the
 standard GUI smoke on the Windows development host. The native editor build,
 seven `Aura.Presence`/`Aura.Wardrobe` automation tests, 25 face/motion checks and
@@ -81,7 +81,7 @@ automation groups check mouth/idle bounds, rig compatibility, cloth and transiti
 The native integration checks are:
 
 ```powershell
-python tools/unreal_runtime_smoke.py --engine-root "$engine" --metahuman --offscreen --face-study V5 --hair-study V6 --skin-study V7 --tattoo-version V5 --wardrobe-study V6
+python tools/unreal_runtime_smoke.py --engine-root "$engine" --metahuman --offscreen --face-study V5 --hair-study V7 --skin-study V8 --tattoo-version V6 --wardrobe-study V6
 python tools/unreal_outfit_smoke.py
 ```
 

@@ -82,9 +82,21 @@ FLOW_CUTS = [
     ((.39,-.44),(.69,-.45),(.78,-.60),(.70,-.72),.014,.003),
 ]
 
+# Short, swept ribs describe the inside of each turn without filling the open
+# skin channels. These follow the crest's flow rather than adding another border.
+FEATHER_STROKES = [
+    ((.22,.49),(.29,.53),(.35,.54),(.40,.53),.017,.002),
+    ((.25,.43),(.34,.47),(.41,.47),(.46,.44),.016,.002),
+    ((.24,.36),(.35,.39),(.44,.37),(.48,.33),.015,.002),
+    ((-.25,.12),(-.34,.11),(-.40,.06),(-.41,.01),.016,.002),
+    ((-.19,.04),(-.29,.03),(-.35,-.03),(-.34,-.08),.015,.002),
+    ((.17,-.34),(.25,-.32),(.34,-.36),(.37,-.40),.016,.002),
+    ((.21,-.42),(.31,-.40),(.39,-.44),(.41,-.49),.014,.002),
+]
+
 
 def drawing_strokes(version):
-    if version not in (1,2,3,4,5):
+    if version not in (1,2,3,4,5,6):
         raise ValueError('Unknown tattoo study')
     strokes = STROKES
     if version >= 3:
@@ -92,7 +104,8 @@ def drawing_strokes(version):
         width = .78 if version>=5 else .86
         strokes = [(a,b,c,d,r0*width,r1*width) for a,b,c,d,r0,r1 in STROKES]
     return (strokes+(FINE_STROKES if version>=2 else [])+
-            (CONTOUR_STROKES if version>=3 else [])+(FLOW_STROKES if version>=5 else []))
+            (CONTOUR_STROKES if version>=3 else [])+(FLOW_STROKES if version>=5 else [])+
+            (FEATHER_STROKES if version>=6 else []))
 
 
 def drawing_cuts(version):
