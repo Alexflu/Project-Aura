@@ -50,7 +50,7 @@ Project Aura is independent of OpenAI. Direct built-in ChatGPT Voice integration
 
 Project Aura is being built for shared use, not the founder's personal profit. Official releases will remain free and open source: no paid editions, feature paywalls, required Aura subscriptions, microtransactions, or sales of outfits, powers and inventory items. Contributions do not buy privileged access or guaranteed feature delivery.
 
-Optional financial support is intended only for project costs, with transparent income-and-spending reports that protect contributors' private payment details. GitHub Sponsors signup is complete and awaiting review; financial support is not yet advertised as available. This commitment does not establish charitable or tax-exempt status.
+Optional financial support through [GitHub Sponsors](https://github.com/sponsors/Alexflu) is available and intended only for documented project expenses, with transparent income-and-spending reports that protect contributors' private payment details. Contributions are voluntary and do not purchase features or privileges. This commitment does not establish charitable or tax-exempt status.
 
 Optional third-party services may charge their own fees; integrations must disclose these before use. Locally supported features and locally saved creations must remain usable without an Aura payment or continued sponsorship. Third-party service availability and asset licenses still apply.
 
@@ -58,7 +58,7 @@ This is the official project's operating commitment. The MIT license remains unc
 
 ## Contribute
 
-See [Contributing](CONTRIBUTING.md), [creator item format](docs/creator-items-v1.md), [release notes and verification](docs/release-0.7.md), and [remaining work](docs/development-priorities.md). Example creator items are in `examples/creator-items/`. GitHub Sponsors is awaiting review. See [voluntary support and funding status](docs/funding.md); code, art, testing and documentation contributions are welcome now.
+See [Contributing](CONTRIBUTING.md), [creator item format](docs/creator-items-v1.md), [release notes and verification](docs/release-0.7.md), and [remaining work](docs/development-priorities.md). Example creator items are in `examples/creator-items/`. Optional [GitHub Sponsors contributions](https://github.com/sponsors/Alexflu) are welcome. See [voluntary support and funding status](docs/funding.md); code, art, testing and documentation contributions are equally welcome.
 
 | Component | Purpose |
 | --- | --- |

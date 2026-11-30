@@ -112,7 +112,7 @@ Imported Aura Rig 1 models now appear in a local library. Select one once and Au
 
 Packs are revalidated before loading. Missing or damaged selections recover to default Aura with a visible status message; interrupted settings saves preserve the previous selection. Switching bodies clears the previous body’s active motion.
 
-Official Project Aura releases remain free and open source, without paid editions, subscriptions, microtransactions or paid outfit/power unlocks. Optional support is for project costs. The owner has added the GitHub Sponsors funding file; account review is still pending, so this release does not announce that donations are live.
+Official Project Aura releases remain free and open source, without paid editions, subscriptions, microtransactions or paid outfit/power unlocks. Optional support is for project costs. The GitHub Sponsors funding file alone does not establish sponsorship availability; see [current funding status](funding.md).
 
 This update does not add new illustrated-body animations, 3D imports, or phoneme/emotion synchronization with ChatGPT Voice. The included video remains the existing illustrated entrance and tour, not a demonstration of the new rig library.
 
@@ -136,6 +136,6 @@ Appearance, interests, activity counts, equipment and request records use the ex
 
 ## Community and funding
 
-Contributions are welcome, especially authored face/body layers, compatible rigs, contact animations and reproducible bug reports. The maintainer has configured `.github/FUNDING.yml` for Alexflu; Sponsors review is reported as pending. Do not treat a repository URL as an active payment account.
+Contributions are welcome, especially authored face/body layers, compatible rigs, contact animations and reproducible bug reports. The maintainer has configured `.github/FUNDING.yml` for Alexflu. See [current funding status](funding.md) for verified sponsorship availability.
 
 Beta 2 expands dependency-notice collection to the actual frozen module inventory, including optional installed libraries, and preserves license subdirectories. Runtime features are unchanged from beta 1.
