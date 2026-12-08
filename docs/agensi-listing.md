@@ -1,10 +1,12 @@
 # Agensi instruction pack
 
-[Project Aura — Windows Desktop Companion](https://www.agensi.io/skills/project-aura-windows-desktop-companion) is the existing free listing. The prepared **1.2.0 instruction package** adds Pets model import, private offline workspaces and bounded local creativity. This package version does not change the application version. The prior public listing was 1.1.0; the 1.2.0 upload must be verified before reporting it published.
+[Project Aura — Windows Desktop Companion](https://www.agensi.io/skills/project-aura-windows-desktop-companion) is the existing free listing. Its updated public description was verified on **2026-12-08**. The **1.2.0 instruction package** adds Pets model import, private offline workspaces and bounded local creativity. It was uploaded and submitted on that date; the creator dashboard confirms **Pending Review**, with **1.1.0 still serving users** until Agensi approves the update. This package version does not change the application version.
+
+Submitted ZIP SHA-256: `f90e97c1e4426b76b2bffad594004b1b385ca58331bac95c9722ee36db7e8633`.
 
 ## Listing summary
 
-Set up a free Windows AI companion, add your own animated Pets model, and give it a private local workspace for creative projects and transparent usage tracking.
+Set up a free Windows companion, import animated Pets models, and create a private offline studio with local creative projects and usage tracking.
 
 ## Listing description
 

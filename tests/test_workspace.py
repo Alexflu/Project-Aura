@@ -16,7 +16,7 @@ class WorkspaceFixture(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.base = Path(temp.name)
+        self.base = Path(temp.name).resolve()
         self.profile = self.base / "profile" / "aura.db"
         self.owner = Store(self.profile)
         set_workspace_location(self.profile, self.base / "data-drive" / "Workspace")

@@ -35,7 +35,7 @@ class ChatTests(unittest.TestCase):
         self.profile = Path(temp.name) / "profile.db"
 
     def client(self):
-        client = RpcClient(self.profile, [sys.executable, "-u", "-c", SERVER])
+        client = RpcClient(self.profile, [sys.executable, "-X", "utf8", "-u", "-c", SERVER])
         self.addCleanup(client.close)
         return client
 

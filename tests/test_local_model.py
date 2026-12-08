@@ -15,7 +15,7 @@ class LocalRuntimeTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.base = Path(temp.name)
+        self.base = Path(temp.name).resolve()
         self.profile = self.base / "profile.db"
         set_workspace_location(self.profile, self.base / "workspace")
         self.executable = self.base / "runtime" / "ollama.exe"
