@@ -30,6 +30,8 @@ dependencies. This is an unsigned Windows beta.
 
 Release checks exercise both models, real movement, private-studio draft storage,
 Pause, selection persistence, tray cleanup, packaged MCP and updater preflight.
+The updater now tolerates brief Windows file locks after preflight, with bounded
+retries and cancellation; persistent failures retain the previous active version.
 See [the model guide](https://github.com/Alexflu/Project-Aura/blob/main/docs/pets-as-models.md)
 and [workspace guide](https://github.com/Alexflu/Project-Aura/blob/main/docs/private-workspace.md).
 

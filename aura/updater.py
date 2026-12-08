@@ -143,6 +143,22 @@ def extract(archive, destination):
             raise ValueError('Incomplete Aura update')
 
 
+def promote_staging(staging, target, cancelled):
+    """Allow Windows to release short-lived handles after executable preflight."""
+    for attempt in range(20):
+        if cancelled.is_set():
+            return False
+        try:
+            staging.rename(target)
+            return True
+        except PermissionError as exc:
+            if getattr(exc, 'winerror', None) not in (5, 32, 33) or attempt == 19:
+                raise
+            if cancelled.wait(.25):
+                return False
+    return False
+
+
 def install(release, root, cancelled, status):
     _, number, name, urls = release
     manifest = remote_json(urls[1], 65536)
@@ -187,7 +203,8 @@ def install(release, root, cancelled, status):
                   'desktop_sha256': hashlib.sha256((folder / 'ProjectAura.exe').read_bytes()).hexdigest(),
                   'bridge_sha256': hashlib.sha256((folder / 'bridge/AuraMCP.exe').read_bytes()).hexdigest()}
         archive.unlink()
-        staging.rename(target)
+        if not promote_staging(staging, target, cancelled):
+            return
         atomic_json(root / 'active.json', hashes)
 
 

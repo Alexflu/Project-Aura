@@ -9,12 +9,14 @@ python -m pip install -c requirements-lock.txt -r requirements-desktop.txt -r re
 python -m unittest discover -s tests -v
 ```
 
-The current suite contains 291 tests, including sprite import, private workspace,
+The current suite contains 294 tests, including sprite import, private workspace,
 usage recording, bounded local creativity and existing core behavior. For the
 animated companion's real Tk controls and movement, use
 `python tools/catgirl_smoke.py --model '@original'`; it uses a disposable profile.
 See [model import](pets-as-models.md) and [private workspace](private-workspace.md)
-for current features. A new portable build still needs packaged validation.
+for current features. A new portable build also runs
+`python tools/packaged_companion_smoke.py dist/ProjectAura/ProjectAura.exe`,
+the packaged MCP check and real updater staging/preflight.
 
 ## Historical beta.1 verification
 
