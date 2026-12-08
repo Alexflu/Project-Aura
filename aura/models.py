@@ -30,6 +30,9 @@ def load_pack(path):
     if path.stat().st_size>65536:raise AuraError('Model manifests must be smaller than 64 KB.')
     try:data=json.loads(path.read_text(encoding='utf-8'))
     except (ValueError,UnicodeError) as exc:raise AuraError('Invalid model JSON.') from exc
+    if isinstance(data, dict) and data.get('schema') == 'aura-sprite-1':
+        from .sprite_model import load_sprite_pack
+        return load_sprite_pack(path)
     keys={'schema','id','name','author','license','size','bones','layers','sockets'}
     if not isinstance(data,dict) or set(data)!=keys or data['schema']!='aura-rig-1':
         raise AuraError('Choose an aura-rig-1 model manifest with the documented fields.')
@@ -235,7 +238,11 @@ def draw(canvas):
     if getattr(canvas,'stage_key',None)!=key:
         canvas.delete('all');canvas.stage_key=key
         canvas.body_id=canvas.create_image(w/2,h/2,image=canvas.model_photo,tags='body')
-    else:canvas.itemconfigure(canvas.body_id,image=canvas.model_photo)
+    else:
+        canvas.itemconfigure(canvas.body_id,image=canvas.model_photo)
+        # Presence applies a temporary arrival offset after drawing each frame.
+        # Reset its origin so that offset cannot accumulate across frames.
+        canvas.coords(canvas.body_id,w/2,h/2)
 
 
 def import_pack(path,directory):

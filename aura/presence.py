@@ -27,6 +27,23 @@ def dock_position(area, width, height, side):
 
 def dock(window, side):
     window.update_idletasks()
+    area = work_area(window)
+    x, y, w, h = dock_position(area, window.winfo_width(), window.winfo_height(), side)
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+        api = ctypes.windll.user32
+        api.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
+        api.GetAncestor.restype = wintypes.HWND
+        api.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
+                                     ctypes.c_int, ctypes.c_int, wintypes.UINT]
+        api.SetWindowPos(api.GetAncestor(window.winfo_id(), 2), None, x, y, w, h, 0x0014)
+    else:
+        window.geometry(f"{w}x{h}+{x}+{y}")
+
+
+def work_area(window, *, active=False):
+    """Current monitor's usable rectangle, including negative desktop origins."""
     area = (0, 0, window.winfo_screenwidth(), window.winfo_screenheight())
     if os.name == "nt":
         import ctypes
@@ -37,21 +54,57 @@ def dock(window, side):
         api = ctypes.windll.user32
         api.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
         api.GetAncestor.restype = wintypes.HWND
+        api.GetForegroundWindow.restype = wintypes.HWND
         api.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
         api.MonitorFromWindow.restype = wintypes.HANDLE
         api.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.POINTER(MonitorInfo)]
-        api.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
-                                     ctypes.c_int, ctypes.c_int, wintypes.UINT]
-        hwnd = api.GetAncestor(window.winfo_id(), 2)
+        hwnd = (api.GetForegroundWindow() if active else None) or api.GetAncestor(window.winfo_id(), 2)
         info = MonitorInfo()
         info.size = ctypes.sizeof(info)
         if api.GetMonitorInfoW(api.MonitorFromWindow(hwnd, 2), ctypes.byref(info)):
             area = (info.work.left, info.work.top, info.work.right, info.work.bottom)
-        x, y, w, h = dock_position(area, window.winfo_width(), window.winfo_height(), side)
-        api.SetWindowPos(hwnd, None, x, y, w, h, 0x0014)
+    return area
+
+
+def centered_position(area, width, height):
+    """Fit a complete window inside a monitor, including negative origins."""
+    left, top, right, bottom = area
+    width, height = min(width, right - left), min(height, bottom - top)
+    return left + (right - left - width) // 2, top + (bottom - top - height) // 2, width, height
+
+
+def present(window, *, area=None):
+    """Restore an explicitly requested window on the user's active monitor."""
+    # Capture before mapping: a new Toplevel can itself become foreground.
+    area = area or work_area(window, active=True)
+    window.deiconify()
+    window.update_idletasks()
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+        api = ctypes.windll.user32
+        api.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
+        api.GetAncestor.restype = wintypes.HWND
+        api.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+        api.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
+                                     ctypes.c_int, ctypes.c_int, wintypes.UINT]
+        api.SetForegroundWindow.argtypes = [wintypes.HWND]
+        api.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
+        hwnd = api.GetAncestor(window.winfo_id(), 2)
+        rect = wintypes.RECT()
+        if api.GetWindowRect(hwnd, ctypes.byref(rect)):
+            x, y, width, height = centered_position(area, rect.right - rect.left, rect.bottom - rect.top)
+            api.SetWindowPos(hwnd, None, x, y, width, height, 0x0040)  # HWND_TOP, SWP_SHOWWINDOW
+        if not api.SetForegroundWindow(hwnd) and not api.GetWindowLongW(hwnd, -20) & 0x0008:
+            # A tray/relaunch event may reach a background process without
+            # foreground permission. Make this explicitly requested window
+            # visible without leaving it always-on-top or stealing keyboard focus.
+            api.SetWindowPos(hwnd, wintypes.HWND(-1), 0, 0, 0, 0, 0x0013)
+            api.SetWindowPos(hwnd, wintypes.HWND(-2), 0, 0, 0, 0, 0x0013)
     else:
-        x, y, w, h = dock_position(area, window.winfo_width(), window.winfo_height(), side)
-        window.geometry(f"{w}x{h}+{x}+{y}")
+        x, y, width, height = centered_position(area, window.winfo_width(), window.winfo_height())
+        window.geometry(f"{width}x{height}+{x}+{y}")
+    window.lift()
 
 
 def decorate(canvas):

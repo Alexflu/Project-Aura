@@ -1,0 +1,14 @@
+{
+  "schema": "aura-sprite-1",
+  "id": "aura.catgirl.v1",
+  "name": "Anthropomorphic Aura · 2D companion",
+  "author": "Alexflu / OpenAI image generation",
+  "license": "MIT",
+  "sockets": {},
+  "spritesheet": "spritesheet.png",
+  "sha256": "493d00802afc7cf393933ee246b559ee613ef7776fe9432db646518ad7b9b85f",
+  "size": [1536, 2288],
+  "cell": [192, 208],
+  "columns": 8,
+  "rows": 11
+}

@@ -1,5 +1,35 @@
 # Third-party components
 
+## Generated companion models
+
+Original Aura and Anthropomorphic Aura under `aura/assets/original-aura/` and
+`aura/assets/catgirl-aura/` were generated for Alexflu with OpenAI image generation
+using approved original Aura artwork. Each directory contains a SHA-256,
+provenance and an MIT grant for the contributor's applicable rights. This does
+not assert exclusive rights in AI-generated content. No ChatGPT application
+code, proprietary Pets skill scripts or built-in pet artwork are distributed.
+The GIF previews render those same licensed frames.
+
+The optional camera source uses MediaPipe Tasks Vision 1.2.3 (Apache-2.0) and
+Google's version-1 Gesture Recognizer model, downloaded by the optional installer
+into the ignored vendor directory. Preserve their upstream notices if separately
+redistributing these components.
+
+## Creative character sheet
+
+This work includes material from the System Reference Document 5.2.1 (“SRD
+5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd.
+The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International
+License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+Aura adapts the six ability names, eighteen skill names, ability modifiers and
+four-dice starting-score method. Creative progression, practice evidence,
+user-spent points and room collection are original adaptations. This is not a
+complete game-rules implementation; original project code remains MIT licensed.
+
+The optional source PC phone gateway uses cryptography (Apache 2.0 / BSD) and
+qrcode (BSD), installed separately with `requirements-phone.txt`. No Android
+application, downloaded language model or personal pairing data is included.
+
 Project Aura's source and original procedural avatar artwork are MIT licensed; see LICENSE.
 
 The portable Windows desktop bundles Python and Tcl/Tk, including their standard-library components and runtime libraries. Their license notices are in `licenses/` and the bundled runtime. Python is under the Python Software Foundation license; Tcl/Tk uses its own permissive license. PyInstaller builds the executable using its GPL license with the bootloader exception, which allows distribution of non-GPL applications. Preserve these notices when redistributing the portable build.

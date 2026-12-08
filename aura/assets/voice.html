@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aura · Sol voice</title>
+<style>
+:root{color-scheme:dark;font-family:Segoe UI,system-ui,sans-serif;background:#151a29;color:#f1effa}
+body{margin:0;padding:28px;max-width:760px;margin:auto}h1{font-size:28px;margin:10px 0 4px}.muted{color:#adb5cc;font-size:14px;line-height:1.5}
+.orb{width:92px;height:92px;border-radius:50%;margin:30px auto;background:radial-gradient(circle at 35% 30%,#e9dcff,#a681fa 48%,#483478);box-shadow:0 0 calc(15px + var(--level,0)*65px) #ad8aff80;transform:scale(calc(1 + var(--level,0)*.18))}
+.status{text-align:center;min-height:48px;line-height:1.5;margin:20px 0}button,select{font:inherit;border:0;border-radius:10px;padding:12px 16px;background:#293348;color:#f1effa}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}#start{background:#bca4ff;color:#151a29;font-weight:600}.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}select{width:100%;margin:8px 0 20px}#transcript{margin-top:24px;max-height:220px;overflow:auto;padding:0 4px}p{white-space:pre-wrap;line-height:1.45}strong{color:#cbb7ff;font-size:13px}label{font-size:13px;color:#adb5cc}
+</style>
+<h1>Talk with Aura</h1><div class="muted">Sol voice window · Shared with your Aura chat</div>
+<div class="orb" aria-hidden="true"></div><div id="status" class="status" role="status">Ready when you are.</div>
+<label for="microphone">Microphone</label><select id="microphone"><option value="">Windows default microphone</option></select>
+<div class="actions"><button id="start">Start call</button><button id="mute" disabled>Mute mic</button><button id="end" disabled>End call</button></div>
+<p><label><input id="standby" type="checkbox"> Listen locally for “Hey Aura”, “Okay Aura”, or “Hello Aura” between calls</label></p>
+<label for="idle">Return to standby after silence</label><select id="idle"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="90" selected>90 seconds</option><option value="180">3 minutes</option><option value="300">5 minutes</option><option value="0">Never automatically</option></select>
+<p class="muted">Say “that's all for now” during a call to return to standby. Standby uses the Windows default microphone and recognizes wake phrases on this PC. No standby audio is recorded or sent to OpenAI. Wait for “Sol is listening” before your request. During a call, audio uses your signed-in OpenAI service. Mute stops both call input and local listening; Pause or closing Aura also stops listening.</p>
+<div id="transcript" aria-live="polite"></div><audio id="output" autoplay></audio>
+<script>
+'use strict';
+const token=location.hash.slice(1);history.replaceState(null,'',location.pathname);
+const $=id=>document.getElementById(id);let pc=null,stream=null,context=null,analyser=null,starting=false,active=false,ending=false,muted=false,generation=0,closed=false;
+let lastSnapshot='',micAnalyser=null,wake={enabled:false,idle_seconds:90},lastWake='',lastActivity=performance.now(),preferencesBusy=false;
+let pollFailures=0,nextPollAt=0,lostCall=false,muteIntent=null;
+let callId=null,commandAck=0;
+let audioOutputs=[],desiredOutput='',appliedOutput='',outputError='',receivedPeak=0;
+async function api(path,data={}){
+ const response=await fetch(path,{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(path==='/start'?65000:4000)});
+ const result=await response.json();if(!response.ok){const error=Error(result.error||'Voice connection failed.');error.status=response.status;throw error;}return result;
+}
+function status(text){$('status').textContent=text;}
+function controls(){ $('start').disabled=starting||active||ending||closed||pollFailures>0;$('end').disabled=!(starting||active)||ending;$('mute').disabled=closed||!(active||wake.enabled);$('microphone').disabled=starting||active||ending;$('end').textContent=wake.enabled?'End call · Standby':'End call';$('mute').textContent=muted?'Unmute mic':'Mute mic'; }
+async function devices(){const selected=$('microphone').value;const devices=await navigator.mediaDevices.enumerateDevices();$('microphone').replaceChildren(new Option('Windows default microphone',''));for(const d of devices)if(d.kind==='audioinput'&&d.deviceId!=='default')$('microphone').add(new Option(d.label||'Microphone',d.deviceId));$('microphone').value=selected;audioOutputs=devices.filter(d=>d.kind==='audiooutput'&&!['default','communications'].includes(d.deviceId));}
+async function routeOutput(){
+ try{
+  if(desiredOutput&&!audioOutputs.some(d=>d.label===desiredOutput))await devices();
+  const device=desiredOutput?audioOutputs.find(d=>d.label===desiredOutput):null;
+  if(desiredOutput&&!device)throw Error('Selected speaker is unavailable: '+desiredOutput);
+  const sink=device?.deviceId||'';
+  if(typeof $('output').setSinkId!=='function'&&sink)throw Error('This browser cannot select an audio output.');
+  if(typeof $('output').setSinkId==='function')await $('output').setSinkId(sink);
+  if(context){
+   if(typeof context.setSinkId!=='function'&&sink)throw Error('This browser cannot route the ready tone.');
+   if(typeof context.setSinkId==='function')await context.setSinkId(sink);
+  }
+  appliedOutput=desiredOutput;outputError='';
+ }catch(error){outputError=error.message;throw error;}
+}
+function release(){
+ if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
+ if(pc)pc.close();pc=null;if(context)context.close().catch(()=>{});context=null;analyser=micAnalyser=null;
+ $('output').pause();$('output').srcObject=null;active=starting=false;callId=null;document.documentElement.style.setProperty('--level',0);controls();
+}
+async function end(note='',suspend=false){
+ generation++;ending=true;release();status(note||(wake.enabled?'Returning to local standby…':'Call ended. Your microphone is off.'));try{await api('/stop',{suspend});}catch{}finally{ending=false;controls();}
+}
+async function start(fromWake=false){
+ if(active||starting||ending)return;starting=true;const turn=++generation;controls();status('Opening your microphone…');
+ try{
+  await preferences({muted:false,calling:true});
+  const device=$('microphone').value;
+  const opened=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,...(device?{deviceId:{exact:device}}:{})},video:false});
+  if(turn!==generation){opened.getTracks().forEach(t=>t.stop());return;}
+  stream=opened;await devices();context=new AudioContext();await routeOutput();await context.resume();receivedPeak=0;
+  micAnalyser=context.createAnalyser();micAnalyser.fftSize=1024;context.createMediaStreamSource(stream).connect(micAnalyser);
+  pc=new RTCPeerConnection();for(const track of stream.getTracks())pc.addTrack(track,stream);
+  pc.createDataChannel('oai-events');
+  pc.ontrack=async event=>{
+   const audio=event.streams[0]||new MediaStream([event.track]);$('output').srcObject=audio;
+   analyser=context.createAnalyser();analyser.fftSize=512;context.createMediaStreamSource(audio).connect(analyser);
+   try{await routeOutput();if(turn!==generation)return;await $('output').play();}
+   catch(error){if(turn===generation){outputError='Speech playback failed: '+error.message;await end(outputError,true);}}
+  };
+  pc.onconnectionstatechange=()=>{if(!pc)return;if(pc.connectionState==='connected'){status('Connected · Sol is listening');if(fromWake){fromWake=false;const tone=context.createOscillator(),gain=context.createGain();tone.frequency.value=660;gain.gain.setValueAtTime(.04,context.currentTime);gain.gain.exponentialRampToValueAtTime(.001,context.currentTime+.18);tone.connect(gain).connect(context.destination);tone.start();tone.stop(context.currentTime+.2);}}else if(['failed','closed','disconnected'].includes(pc.connectionState)&&active){end('Voice connection ended. Press Start call to reconnect.',true);}};
+  await pc.setLocalDescription(await pc.createOffer());status('Connecting to Sol…');
+  const answer=await api('/start',{sdp:pc.localDescription.sdp});
+  if(turn!==generation){await api('/stop');return;}
+  callId=answer.call_id;
+  await pc.setRemoteDescription({type:'answer',sdp:answer.sdp});active=true;starting=false;lastActivity=performance.now();controls();status('Connected · Sol is listening');
+ }catch(error){if(turn!==generation)return;await end(error.name==='NotAllowedError'?'Microphone permission was declined. Allow microphone access and try again.':error.message,true);}
+}
+async function preferences(value){preferencesBusy=true;try{wake=await api('/listening',value);if(typeof wake.output_label==='string')desiredOutput=wake.output_label;muted=wake.muted;if(stream)stream.getAudioTracks().forEach(t=>t.enabled=!muted);controls();}finally{preferencesBusy=false;}}
+$('start').onclick=()=>start();$('end').onclick=()=>end();$('mute').onclick=async()=>{const next=!muted;muteIntent=next;muted=next;controls();if(next&&stream)stream.getAudioTracks().forEach(t=>t.enabled=false);try{await preferences({muted:next});muteIntent=null;status(muted?'Microphone muted · Local listening is off':active?'Connected · Sol is listening':'Starting local listener…');}catch(error){await end(error.message,true);}};
+$('standby').onchange=()=>preferences({enabled:$('standby').checked}).catch(e=>status(e.message));
+$('idle').onchange=()=>preferences({idle_seconds:Number($('idle').value)}).catch(e=>status(e.message));
+function micLevel(){if(!micAnalyser||muted)return 0;const data=new Float32Array(micAnalyser.fftSize);micAnalyser.getFloatTimeDomainData(data);return Math.sqrt(data.reduce((s,x)=>s+x*x,0)/data.length);}
+function audioLevel(){if(!analyser)return 0;const data=new Float32Array(analyser.fftSize);analyser.getFloatTimeDomainData(data);const rms=Math.sqrt(data.reduce((s,x)=>s+x*x,0)/data.length);return rms<.003?0:Math.min(1,rms*8);}
+let polling=false;
+setInterval(async()=>{
+ if(polling||closed||performance.now()<nextPollAt)return;polling=true;
+ try{
+  const level=audioLevel();document.documentElement.style.setProperty('--level',level);
+  receivedPeak=Math.max(receivedPeak,level);
+  const connected=!!(active&&pc&&pc.connectionState==='connected');
+  const mic_enabled=!!(connected&&!muted&&stream&&stream.getAudioTracks().some(t=>t.enabled&&t.readyState==='live'));
+  const state=await api('/status',{level,connected,mic_enabled,ack:commandAck,
+   devices:Array.from($('microphone').options,o=>({id:o.value,label:o.text})),device:$('microphone').value,
+   outputs:audioOutputs.map(d=>d.label),audio:{output_label:appliedOutput,output_error:outputError,
+    playing:!!($('output').srcObject&&!$('output').paused),context_state:context?.state||'closed',
+    input_level:micLevel(),received_peak:receivedPeak,input_device:stream?.getAudioTracks()[0]?.label||''},
+   status:$('status').textContent,...(muteIntent!==null?{muted:muteIntent}:{})});
+  pollFailures=0;nextPollAt=0;
+  if(state.wake&&state.wake.muted===muteIntent)muteIntent=null;
+  if(lostCall){lostCall=false;if(state.active||state.starting)await api('/stop');}
+  if(typeof state.output_label==='string'&&state.output_label!==desiredOutput){
+   desiredOutput=state.output_label;
+   try{await routeOutput();}catch(error){status(error.message);if(active||starting)await end(error.message,true);}
+  }
+  if(!preferencesBusy&&state.wake){wake=state.wake;muted=wake.muted;$('standby').checked=wake.enabled;$('idle').value=String(wake.idle_seconds);if(stream)stream.getAudioTracks().forEach(t=>t.enabled=!muted);controls();}
+  for(const command of state.commands||[]){
+   if(command.id<=commandAck)continue;
+   commandAck=command.id;
+   if(command.action==='start')start();
+   else if(command.action==='end')await end();
+   else if(command.action==='preferences')await preferences(command.value);
+   else if(command.action==='device'&&!active&&!starting&&!ending)$('microphone').value=command.value;
+  }
+  if(active&&callId&&state.standby_request?.call_id===callId)await end();
+  if(active&&!state.active&&!state.starting){release();status(state.error||'Call ended.');}
+  if(active){
+   if(level>.025||micLevel()>.018||wake.task_busy)lastActivity=performance.now();
+   if(wake.enabled&&wake.idle_seconds>0&&performance.now()-lastActivity>wake.idle_seconds*1000)await end('Quiet for a while · Returning to local standby…');
+  }else if(!starting&&!ending){
+   if(wake.muted)status('Microphone muted · Local listening is off');
+   else if(wake.error)status('Local listener: '+wake.error);
+   else if(wake.blocked)status(state.error||'Listening paused. Press Start call or toggle wake phrases to resume.');
+   else if(wake.enabled)status(wake.listening?'Standby · Listening locally for “Hey Aura”':'Starting local listener…');
+   if(wake.request&&wake.request!==lastWake&&!wake.muted&&!wake.blocked){lastWake=wake.request;start(true);}
+  }
+  const snapshot=JSON.stringify(state.messages);if(snapshot!==lastSnapshot){lastSnapshot=snapshot;$('transcript').replaceChildren();for(const message of state.messages){const label=document.createElement('strong');label.textContent=message.role==='user'?'You':'Aura';const p=document.createElement('p');p.textContent=message.text;$('transcript').append(label,p);}$('transcript').scrollTop=$('transcript').scrollHeight;}
+ }catch(error){
+  pollFailures++;
+  if(error.status===403||error.status===410){generation++;release();closed=true;status('Aura closed this voice window. Reopen voice from Aura Chat.');}
+  else{
+   if(pollFailures>=2&&(active||starting)){generation++;lostCall=true;release();}
+   nextPollAt=performance.now()+Math.min(5000,500*2**Math.min(pollFailures,4));
+   status(active?'Reconnecting to Aura…':'Connection interrupted · Call microphone is off. Reconnecting to Aura…');
+  }
+  controls();
+ }
+ finally{polling=false;}
+},180);
+window.addEventListener('pagehide',()=>{release();navigator.sendBeacon('/stop',JSON.stringify({token,suspend:true}));});
+devices().catch(()=>{});controls();
+navigator.mediaDevices.addEventListener('devicechange',()=>devices().then(routeOutput).catch(error=>{status(error.message);if(active||starting)end(error.message,true);}));
+</script></html>

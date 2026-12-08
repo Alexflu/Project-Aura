@@ -1,4 +1,6 @@
 import json
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 import tempfile
 import unittest
@@ -26,6 +28,40 @@ class CoreTests(unittest.TestCase):
             self.store.public_state()
         with self.assertRaises(AuraError):
             self.store.enqueue("launch", {"app": "notepad"})
+
+    def test_desktop_size_and_negative_monitor_position_survive_restart(self):
+        self.store.set_desktop_scale(125)
+        self.store.set_desktop_position(-1100,180)
+        reopened=Store(self.store.path)
+        self.assertEqual(reopened.desktop_layout(),dict(scale_percent=125,left=-1100,top=180,stay_on_top=True))
+        for value in (False,0,151,100.0,103):
+            with self.assertRaises(AuraError):reopened.set_desktop_scale(value)
+        with self.assertRaises(AuraError):reopened.set_desktop_position(99999999,0)
+        self.assertEqual(reopened.desktop_layout()["scale_percent"],125)
+
+    def test_stay_on_top_migrates_legacy_layout_without_moving_or_resizing(self):
+        legacy = Path(self.temp.name) / "legacy.db"
+        with closing(sqlite3.connect(legacy)) as db:
+            db.execute("CREATE TABLE desktop_layout (id INTEGER PRIMARY KEY CHECK(id=1), scale_percent INTEGER NOT NULL DEFAULT 100, left_px INTEGER, top_px INTEGER)")
+            db.execute("INSERT INTO desktop_layout VALUES(1,125,-1100,180)")
+            db.execute("PRAGMA user_version=1")
+            db.commit()
+        store = Store(legacy)
+        self.assertEqual(store.desktop_layout(), dict(scale_percent=125,left=-1100,top=180,stay_on_top=True))
+        store.set_desktop_stay_on_top(False)
+        self.assertEqual(Store(legacy).desktop_layout(), dict(scale_percent=125,left=-1100,top=180,stay_on_top=False))
+        store.set_desktop_scale(110)
+        store.set_desktop_position(-900,220)
+        self.assertFalse(Store(legacy).desktop_layout()["stay_on_top"])
+
+    def test_stay_on_top_accepts_only_booleans_and_forget_restores_default(self):
+        self.store.set_desktop_stay_on_top(False)
+        for value in (0,1,"false",None,[]):
+            with self.subTest(value=value), self.assertRaises(AuraError):
+                self.store.set_desktop_stay_on_top(value)
+        self.assertFalse(self.store.desktop_layout()["stay_on_top"])
+        self.store.forget()
+        self.assertTrue(Store(self.store.path).desktop_layout()["stay_on_top"])
 
     def test_arbitrary_model_properties_rejected(self):
         for value in ({"script": "run.exe"}, {"palette": "#bad"}, {"outfit": ["tactical"]}, {}, None):

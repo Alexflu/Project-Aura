@@ -10,8 +10,8 @@ from PIL import Image, ImageDraw
 
 class Instance:
     """A second launch signals the existing profile instead of creating a duplicate."""
-    def __init__(self, path):
-        self.primary=True;self.mutex=None;self.event=None
+    def __init__(self, path, command="studio"):
+        self.primary=True;self.mutex=None;self.event=None;self.workspace_event=None
         if os.name!='nt':return
         from ctypes import wintypes
         self.api=ctypes.WinDLL('kernel32',use_last_error=True)
@@ -27,17 +27,21 @@ class Instance:
         if not self.mutex:raise OSError('Aura instance guard could not start.')
         self.primary=ctypes.get_last_error()!=183
         self.event=self.api.CreateEventW(None,False,False,'Local\\ProjectAura-recover-'+key)
-        if not self.event:
+        self.workspace_event=self.api.CreateEventW(None,False,False,'Local\\ProjectAura-workspace-'+key)
+        if not self.event or not self.workspace_event:
             self.close();raise OSError('Aura recovery event could not start.')
-        if not self.primary:self.api.SetEvent(self.event)
+        if not self.primary:self.api.SetEvent(self.workspace_event if command=="workspace" else self.event)
 
     def requested(self):
         return bool(self.event and self.api.WaitForSingleObject(self.event,0)==0)
 
+    def workspace_requested(self):
+        return bool(self.workspace_event and self.api.WaitForSingleObject(self.workspace_event,0)==0)
+
     def close(self):
-        for handle in (self.event,self.mutex):
+        for handle in (self.workspace_event,self.event,self.mutex):
             if handle:self.api.CloseHandle(handle)
-        self.event=self.mutex=None
+        self.workspace_event=self.event=self.mutex=None
 
 
 def icon_image():
@@ -57,9 +61,10 @@ class Tray:
         def send(name):return lambda icon,item:self.commands.put(name)
         self.icon=pystray.Icon('ProjectAura',icon_image(),'Project Aura',pystray.Menu(
             pystray.MenuItem('Open Studio',send('studio'),default=True),
+            pystray.MenuItem('Private workspace',send('workspace')),
             pystray.MenuItem('Show / hide Aura',send('float')),
             pystray.MenuItem('Pause / resume',send('pause')),
-            pystray.MenuItem('Hide tray icon',send('tray')),
+            pystray.MenuItem('Restart Aura',send('restart')),
             pystray.MenuItem('Quit Aura',send('quit'))))
         self.icon.run_detached(setup=lambda icon:setattr(icon,"visible",self.desired))
 
@@ -76,18 +81,21 @@ class Tray:
 
 class Preferences:
     def __init__(self,path):
-        self.path=Path(path);self.tray_visible=True
+        self.path=Path(path);self.tray_visible=True;self.catgirl_roaming=True
         if self.path.exists():
             try:
                 if self.path.stat().st_size>1024:raise ValueError()
                 data=json.loads(self.path.read_text(encoding='utf-8'))
-                if set(data)!={'tray_visible'} or type(data['tray_visible']) is not bool:raise ValueError()
+                if not isinstance(data,dict) or not {'tray_visible'} <= set(data) <= {'tray_visible','catgirl_roaming'}:raise ValueError()
+                if type(data['tray_visible']) is not bool or type(data.get('catgirl_roaming',True)) is not bool:raise ValueError()
                 self.tray_visible=data['tray_visible']
+                self.catgirl_roaming=data.get('catgirl_roaming',True)
             except (ValueError,TypeError):
                 # Keep an invalid file for recovery; fall back to visible controls.
                 self.tray_visible=True
 
-    def save(self,visible):
+    def save(self,visible,*,catgirl_roaming=None):
+        roaming=self.catgirl_roaming if catgirl_roaming is None else bool(catgirl_roaming)
         temp=self.path.with_suffix('.tmp')
-        temp.write_text(json.dumps({'tray_visible':bool(visible)}),encoding='utf-8')
-        temp.replace(self.path);self.tray_visible=bool(visible)
+        temp.write_text(json.dumps({'tray_visible':bool(visible),'catgirl_roaming':roaming}),encoding='utf-8')
+        temp.replace(self.path);self.tray_visible=bool(visible);self.catgirl_roaming=roaming

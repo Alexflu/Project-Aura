@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aura · Camera & microphone</title><link rel="stylesheet" href="/panel.css"></head>
+<body><main>
+<header><div><p class="eyebrow">PROJECT AURA · LOCAL PREVIEW</p><h1>Eyes & ears</h1></div><span id="indicator" role="status">Devices off</span></header>
+<p class="intro">Choose what Aura receives. Camera preview, a microphone level meter, and one deliberate stop gesture.</p>
+<div class="layout"><section class="preview"><video id="preview" autoplay playsinline muted aria-label="Selected camera preview"></video><div id="placeholder">Your camera preview appears here after you press Start.</div><p id="status" role="status" aria-live="polite">Ready. Devices are off.</p></section>
+<section class="controls" aria-label="Capture controls">
+<label for="camera">Camera</label><select id="camera"><option value="default">Default camera</option><option value="off">Off</option></select>
+<label for="microphone">Microphone</label><select id="microphone"><option value="default">Default microphone</option><option value="off">Off</option></select>
+<button id="refresh" class="secondary">Refresh device list</button><p class="hint">Device names may appear only after browser permission is granted. Stop before changing devices.</p>
+<label for="level">Microphone level <span id="levelText">0%</span></label><meter id="level" min="0" max="1" value="0"></meter>
+<label class="check"><input id="gesture" type="checkbox"> Hold an open palm to stop</label><p class="hint" id="gestureInfo">Keep your palm visible for 1.2 seconds. In Aura Studio this also pauses Aura.</p><progress id="hold" max="1" value="0" aria-label="Open palm hold progress"></progress>
+<label class="check"><input id="share" type="checkbox"> Share latest frame with local Aura tools</label><p class="hint">Keeps only one small image in memory, expiring after two seconds. Nothing is uploaded or saved.</p>
+<div class="actions"><button id="start">Start preview</button><button id="stop" class="stop" disabled>Stop devices</button></div>
+<p class="hint">Escape also stops capture. Starting again always requires Start.</p>
+</section></div>
+<footer>Local processing only. No audio playback or recording. This preview does not transcribe speech, understand ASL, read lips, or connect to ChatGPT Voice.</footer>
+</main><script type="module" src="/panel.js"></script></body></html>

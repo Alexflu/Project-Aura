@@ -1,6 +1,7 @@
 """Opt-in application or endpoint peak meters. No PCM recording or transcripts."""
 import math
 import os
+import time
 from .core import AuraError
 
 
@@ -42,6 +43,52 @@ class AppMeter:
             return max(0,min(1,value*2.5))
         except Exception as exc:
             raise AuraError('Selected audio session ended. Refresh the app list to reconnect.') from exc
+
+
+class FollowAppMeter:
+    """Follow only the named application's output; reconnect as its sessions change.
+
+    Run on the UI/COM thread. No audio samples, recording devices or transcripts
+    are opened. Multiple playback devices are combined using their maximum level.
+    """
+    def __init__(self, executable, discover=sessions, meter_factory=AppMeter, clock=time.monotonic):
+        self.executable = executable.casefold()
+        self.discover = discover
+        self.meter_factory = meter_factory
+        self.clock = clock
+        self.reset()
+
+    def reset(self):
+        self.meters = []
+        self.next_refresh = 0
+        self.error = ""
+
+    def level(self):
+        now = self.clock()
+        if now >= self.next_refresh:
+            self.next_refresh = now + 2
+            self.meters = []
+            self.error = ""
+            try:
+                for _, session, created in self.discover():
+                    try:
+                        if session.Process.name().casefold() == self.executable:
+                            self.meters.append(self.meter_factory(session, created))
+                    except Exception:
+                        # Sessions can disappear between enumeration and selection.
+                        continue
+            except Exception as exc:
+                self.error = f"ChatGPT audio unavailable: {exc}"
+        levels, alive = [], []
+        for meter in self.meters:
+            try:
+                value = float(meter.level())
+                levels.append(max(0, min(1, value)) if math.isfinite(value) else 0)
+                alive.append(meter)
+            except Exception:
+                pass
+        self.meters = alive
+        return max(levels, default=0)
 
 
 def devices(flow):

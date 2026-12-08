@@ -12,8 +12,16 @@ Build an original, free and open-source Windows AI companion with expressive emb
 - [3D facial and movement work](https://github.com/Alexflu/Project-Aura/issues/13).
 These are repository-reported capabilities, not newly executed tests.
 
-## Proposed next experiments (not implemented)
-1. Local inference adapter: evaluate Ollama or equivalent on Windows; measure latency, VRAM and coexistence with avatar rendering. Preserve optional cloud fallback; no automatic paid calls by default.
+## Current source additions
+Source includes Original Aura and Anthropomorphic Aura sprite models, custom
+sprite imports, tray controls, a private workspace, observed usage tracking and
+opt-in local idle creativity. See [model import](docs/pets-as-models.md) and
+[private workspace](docs/private-workspace.md). These are newer than the published
+beta.10 ZIP. The 25% allowance remains advisory; idle work has no automatic cloud
+fallback. Keep personal profiles, private names and drafts out of publication.
+
+## Proposed next experiments
+1. Extend the implemented local Ollama adapter: measure latency, VRAM and coexistence with avatar rendering. Keep cloud sessions separately user-invited; no automatic paid calls by default.
 2. Phoenix behavioral loop: bounded event-driven perception, reflection, initiative decision, expression and feedback. Begin with synthetic events and existing avatar; quiet hours, cooldown, pause and resource budgets. Permit no-op decisions. Test relevant unsolicited suggestions and reasoned disagreement without forced contrarianism.
 3. Local desktop access: expand existing approved adapters one reversible operation at a time; explicit scopes, receipts, cancellation, no unrestricted shell or admin access. Keep capture opt-in and local by default.
 4. Continue conversation, voice and 3D embodiment alongside these experiments; reuse semantic controls and existing rig rather than blocking all progress on animation polish.
