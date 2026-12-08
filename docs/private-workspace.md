@@ -2,7 +2,8 @@
 
 Aura has a local project shelf, journal, plain-text creative drafts and a provider
 usage ledger. Open **Chat > Workspace**, **Your data > Private workspace**, or
-`Launch Aura Workspace.cmd` / `python run_aura.py --workspace`. This is available to every source installation;
+`Launch Aura Workspace.cmd` / `python run_aura.py --workspace`. Windows beta.11
+also includes it under the tray's **Private workspace** menu, with no Python setup;
 it does not require a separate ChatGPT member seat or a public cloud workspace.
 
 On first use, enable storage in Settings. Connected-AI sharing and usage recording

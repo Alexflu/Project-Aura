@@ -1,9 +1,9 @@
 # Use a Pets creation as an Aura model
 
-The current **source version** includes Original Aura and Anthropomorphic Aura
+**Windows beta.11 and the current source version** include Original Aura and Anthropomorphic Aura
 (formerly Catgirl Aura). Both use generated animation artwork and Aura's own
 sprite player. Existing classic and jointed models remain selectable. These
-additions are newer than the published beta.10 application ZIP.
+additions are included in the beta.11 portable application ZIP.
 
 The anthropomorphic example was created with the ChatGPT Work Pets skill.
 Original Aura used the same reference-led animation-strip process with her
@@ -13,7 +13,8 @@ route, not for playing an exported model locally in Aura.
 
 ## Choose an included model
 
-Follow [Windows source setup](windows-setup.md), then open **Launch Aura Desktop.cmd**.
+Open **ProjectAura.exe** from the beta.11 portable ZIP, or follow
+[Windows source setup](windows-setup.md) and open **Launch Aura Desktop.cmd**.
 Use the tray's **Open Studio > Models**, select **Original Aura** or
 **Anthropomorphic Aura**, and click **Use selected model**. **Float on desktop**
 shows the companion. **Private workspace > Her studio** opens the little room.
@@ -52,7 +53,9 @@ filesystem access or install the Pets skill.
 
 Aura supports this **specific v2 layout**: one transparent 1536 x 2288 PNG or
 WebP, eight columns and eleven rows, with 192 x 208 cells. The converter refuses
-other layouts instead of guessing a resize. From a source checkout:
+other layouts instead of guessing a resize. The converter requires a source
+checkout and Python; its resulting model.json works in the portable app. From
+that source checkout:
 
 ```powershell
 .\.venv\Scripts\python.exe tools/create_sprite_pack.py "C:\Art\my-pet.webp" "C:\Art\my-aura-model" --id my.companion --name "My companion" --author "Your chosen attribution" --license "Private use; redistribution not granted"

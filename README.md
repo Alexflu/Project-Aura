@@ -8,7 +8,7 @@ Desktop companion. Digital familiar. Occasionally arrives by helicopter.
 
 ## Animated companions and a private creative studio
 
-**Available in the current source version.** Original Aura is the default;
+**Included in Windows beta.11 and the current source version.** Original Aura is the default;
 Anthropomorphic Aura and the existing classic and jointed models remain options.
 These GIFs play the actual bundled frames through Aura's sprite player.
 
@@ -46,10 +46,17 @@ separate Unreal prototype and its local asset requirements.
 
 The [Agensi instruction pack](docs/agensi-listing.md) helps a compatible AI client
 set up Aura, import a model and configure a private workspace. It contains
-instructions, not a hosted AI service or the Pets skill. The source features
-above are newer than the published beta.10 ZIP described below.
+instructions, not a hosted AI service or the Pets skill.
 
-## Windows beta 0.7.0-beta.10
+## Windows beta 0.7.0-beta.11
+
+[Download the Windows x64 ZIP](https://github.com/Alexflu/Project-Aura/releases/download/v0.7.0-beta.11/ProjectAura-0.7.0-beta.11-windows-x64.zip)
+and extract the entire folder. Open **ProjectAura.exe**; Python is included.
+Original Aura starts as the floating companion. Use her tray icon for **Open
+Studio**, **Private workspace**, **Pause / resume** and **Quit Aura**.
+The private studio works locally. Optional offline creative generation requires
+a separately installed Ollama runtime/model; neither is bundled in this download.
+See the [release notes](docs/release-0.7.md) for changes and validation.
 
 **New development direction: real-time 3D embodiment.** The first
 [Skeleton Zero harness](docs/skeleton-zero.md) adds an offline semantic controller

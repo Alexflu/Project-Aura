@@ -1,3 +1,40 @@
+# 0.7.0-beta.11 — animated companions and a private studio
+
+Original Aura is now the default animated companion. Anthropomorphic Aura,
+classic artwork and the existing jointed models remain selectable. Both sprite
+companions walk, look around, wave and react to activity. Use the tray icon for
+Open Studio, Private workspace, Pause / resume, Restart Aura and Quit Aura.
+
+The private studio includes an animated room, project shelf, journal, creative
+interests and a playful character sheet. Files stay on your chosen local drive.
+Observed usage tracking is optional. The 25% allowance is an advisory target,
+not an enforced share of a ChatGPT subscription. AuraCoin is a local collection
+counter with no monetary value.
+
+Opt-in idle creative sessions can explore new ideas or improve earlier projects.
+They require a separately installed local Ollama runtime and model. Neither model
+weights nor personal drafts are bundled. No unattended cloud fallback is enabled.
+The workspace and saved projects remain usable offline without an AI model.
+
+Custom exported Pets sprite packs can be imported through Models. The included
+guide covers reference prompts, conversion, supported layouts and attribution.
+The conversion script requires the matching source ZIP and Python; imported
+models play in the portable app without either. Existing rig Stretch and music
+reactions remain available for compatible layered models.
+
+Download and extract the entire Windows x64 ZIP, then open **ProjectAura.exe**.
+Python and the local MCP bridge are bundled. Existing profiles and model choices
+are retained. New profiles start with Original Aura. Local inference, direct
+chat/voice backends and experimental Unreal 3D require their separately documented
+dependencies. This is an unsigned Windows beta.
+
+Release checks exercise both models, real movement, private-studio draft storage,
+Pause, selection persistence, tray cleanup, packaged MCP and updater preflight.
+The updater now tolerates brief Windows file locks after preflight, with bounded
+retries and cancellation; persistent failures retain the previous active version.
+See [the model guide](https://github.com/Alexflu/Project-Aura/blob/main/docs/pets-as-models.md)
+and [workspace guide](https://github.com/Alexflu/Project-Aura/blob/main/docs/private-workspace.md).
+
 # 0.7.0-beta.10 — coordinated avatar movements
 
 Choose Models → Try illustrated Aura rig, then Stretch. Compatible layered models

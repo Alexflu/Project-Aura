@@ -73,6 +73,43 @@ class UpdateTests(unittest.TestCase):
         self.assertFalse((self.root / self.number).exists())
         self.assertFalse(list(self.root.glob('staging-*')))
 
+    def test_windows_handle_release_retries_then_activates(self):
+        original = Path.rename
+        attempts = []
+        def briefly_locked(path, target):
+            attempts.append(path)
+            if len(attempts) == 1:
+                error = PermissionError('Windows still holds the preflight directory')
+                error.winerror = 5
+                raise error
+            return original(path, target)
+        with patch.object(Path, 'rename', briefly_locked), patch.object(threading.Event, 'wait', return_value=False):
+            self.install(return_value=None)
+        self.assertEqual(len(attempts), 2)
+        self.assertIsNotNone(u.cached(self.root, '0.0.0'))
+
+    def test_permanent_windows_lock_preserves_previous_pointer(self):
+        pointer = self.root / 'active.json'
+        pointer.write_text('{"previous":"unchanged"}')
+        error = PermissionError('Locked')
+        error.winerror = 32
+        with patch.object(Path, 'rename', side_effect=error) as rename, \
+             patch.object(threading.Event, 'wait', return_value=False):
+            with self.assertRaises(PermissionError):
+                self.install(return_value=None)
+        self.assertEqual(rename.call_count, 20)
+        self.assertEqual(json.loads(pointer.read_text()), {'previous': 'unchanged'})
+        self.assertFalse(list(self.root.glob('staging-*')))
+
+    def test_cancellation_during_promotion_does_not_activate(self):
+        error = PermissionError('Locked')
+        error.winerror = 5
+        with patch.object(Path, 'rename', side_effect=error), \
+             patch.object(threading.Event, 'wait', return_value=True):
+            self.install(return_value=None)
+        self.assertFalse((self.root / 'active.json').exists())
+        self.assertFalse((self.root / self.number).exists())
+
     def test_checksum_mismatch_never_runs_download(self):
         self.manifest['assets'][self.name]['sha256'] = '0' * 64
         with patch.object(u.subprocess, 'run') as execute:
