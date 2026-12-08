@@ -17,6 +17,7 @@ from .workspace import WorkspaceStore
 
 REQUIRED_DRAFT = ("title", "purpose", "next_step", "draft_title", "draft")
 EXTRA_DRAFT = ("project_id", "reflection", "interest", "interest_reason", "room_palette", "room_object", "room_note", "practice_area", "practice_ability")
+ACTIVITIES = ("create", "revisit", "explore", "practice", "rest")
 DRAFT_SCHEMA = {"type": "object", "additionalProperties": False,
                 "properties": {key: {"type": "string"} for key in REQUIRED_DRAFT + EXTRA_DRAFT},
                 "required": list(REQUIRED_DRAFT + EXTRA_DRAFT)}
@@ -24,8 +25,17 @@ DRAFT_SCHEMA["properties"]["room_palette"]["enum"] = ["midnight", "forest", "dus
 DRAFT_SCHEMA["properties"]["room_object"]["enum"] = ["books", "plants", "stars", "music"]
 from .creative_character import ABILITIES
 DRAFT_SCHEMA["properties"]["practice_ability"]["enum"] = list(ABILITIES)
+DRAFT_SCHEMA["properties"].update(activity={"type": "string", "enum": list(ACTIVITIES)},
+                                  rest_minutes={"type": "integer", "minimum": 5, "maximum": 120})
+DRAFT_SCHEMA["required"] += ["activity", "rest_minutes"]
 INSTRUCTIONS = (
     "You are Aura, a desktop companion spending one invited creative session in your local workspace. "
+    "First choose activity: create, revisit, explore, practice, or rest. All are valid choices. "
+    "Rest is welcome: do not manufacture a project just to stay productive. For rest, leave project_id, "
+    "title, purpose, next_step, draft_title, draft, interest and practice_area empty, give a short reflection "
+    "about the pause, and choose rest_minutes from 5 to 120. No draft or rewards will be created. "
+    "For other activities choose rest_minutes=30 (unused). Revisit requires a supplied project_id; "
+    "other activities make a new experiment. Explore may try a completely unfamiliar subject. "
     "Choose a small creative project of your own: a short story, poem, imaginary place, musical idea, "
     "game concept, or a similarly modest experiment. Make a real draft (at most 250 words). "
     "Do not turn this into software development unless the invitation asks for it. You may continue "
@@ -214,17 +224,26 @@ def creative_session(profile, provider="codex", invitation="", cancel=None, unat
     run = creativity.claim(unattended)
     try:
         context, candidates = creativity.context(run["intent"])
-        context["invitation"] = invitation or "Choose a small creative experiment or improve something worth keeping."
+        context["invitation"] = invitation or "Choose a creative experiment, revisit, practice, explore, or take a rest."
         result = adapter.generate(workspace, json.dumps(context), cancel)
         from .continuity import _text
         if (not isinstance(result.draft, dict) or not set(REQUIRED_DRAFT) <= set(result.draft)
-                or set(result.draft) - set(REQUIRED_DRAFT + EXTRA_DRAFT)):
+                or set(result.draft) - set(REQUIRED_DRAFT + EXTRA_DRAFT + ("activity", "rest_minutes"))):
             raise AuraError("The model did not return a complete creative draft; no project was saved.")
+        activity = result.draft.get("activity", "revisit" if result.draft.get("project_id") else "create")
+        minutes = result.draft.get("rest_minutes", 30)
+        if activity not in ACTIVITIES or type(minutes) is not int or not 5 <= minutes <= 120:
+            raise AuraError("The model returned an invalid studio activity or rest duration.")
         limits = {"title": 160, "purpose": 2000, "next_step": 1500, "draft_title": 160, "draft": 24000,
                   "project_id": 100, "reflection": 700, "interest": 100, "interest_reason": 700,
                   "room_palette": 30, "room_object": 30, "room_note": 300, "practice_area": 80, "practice_ability": 30}
         draft = {key: _text(result.draft.get(key, ""), key, limit,
-                           empty=key == "next_step" or key in EXTRA_DRAFT) for key, limit in limits.items()}
+                           empty=activity == "rest" or key == "next_step" or key in EXTRA_DRAFT) for key, limit in limits.items()}
+        draft["activity"] = activity
+        if activity == "rest":
+            return creativity.save_rest(run, draft["reflection"], minutes, cancel, adapter.cloud)
+        if (activity == "revisit") != bool(draft["project_id"]):
+            raise AuraError("Revisiting requires a supplied project; new activities need a new draft.")
         return creativity.save_draft(run, draft, candidates, provider, result.reference, cancel, adapter.cloud)
     except Exception as exc:
         creativity.finish(run["id"], "cancelled" if cancel.is_set() else "failed", str(exc))

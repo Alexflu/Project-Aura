@@ -52,6 +52,10 @@ class CreativityStore:
                 CREATE TABLE IF NOT EXISTS creative_attributes (ability TEXT PRIMARY KEY, dice TEXT NOT NULL, score INTEGER NOT NULL);
             """)
             db.execute("BEGIN IMMEDIATE")
+            run_columns = {r["name"] for r in db.execute("PRAGMA table_info(creative_runs)")}
+            for name, definition in (("activity", "TEXT NOT NULL DEFAULT ''"), ("rest_until", "REAL NOT NULL DEFAULT 0")):
+                if name not in run_columns:
+                    db.execute(f"ALTER TABLE creative_runs ADD COLUMN {name} {definition}")
             if "ability" not in {r["name"] for r in db.execute("PRAGMA table_info(creative_skills)")}:
                 db.execute("ALTER TABLE creative_skills ADD COLUMN ability TEXT NOT NULL DEFAULT 'Intelligence'")
             if not db.execute("SELECT 1 FROM creative_attributes").fetchone():
@@ -155,7 +159,9 @@ class CreativityStore:
                     raise AuraError("The local creative allowance for the last 24 hours is used.")
                 intent = INTENTS[len(rows) % len(INTENTS)]
             run_id = uuid.uuid4().hex
-            db.execute("INSERT INTO creative_runs VALUES(?,?,?,?,?,'running','','')",
+            if autonomous and db.execute("SELECT 1 FROM creative_runs WHERE status='resting' AND rest_until>?", (stamp,)).fetchone():
+                raise AuraError("Resting by choice before the next local studio session.")
+            db.execute("INSERT INTO creative_runs(id,autonomous,intent,started,expires,status,project_id,message) VALUES(?,?,?,?,?,'running','','')",
                        (run_id, autonomous, intent, stamp, stamp + 600))
             return dict(id=run_id, intent=intent, revision=options["revision"], autonomous=autonomous)
 
@@ -168,12 +174,35 @@ class CreativityStore:
         with self.workspace.connection() as db:
             return [dict(r) for r in db.execute("SELECT * FROM creative_runs ORDER BY started DESC LIMIT 30")]
 
+    def save_rest(self, run, note, minutes, cancel, cloud=False):
+        """Commit a no-work decision with the same revocation checks as a draft."""
+        from .core import Store
+        owner = Store(self.workspace.profile)
+        with owner.connection() as owner_db:
+            owner_db.execute("BEGIN IMMEDIATE")
+            if cancel.is_set() or owner._state(owner_db)["paused"]:
+                raise AuraError("Stopped; the rest decision was not saved.")
+            with self.workspace.connection() as db:
+                db.execute("BEGIN IMMEDIATE")
+                options, config = self.workspace._settings(db), self._settings(db)
+                lease = db.execute("SELECT * FROM creative_runs WHERE id=?", (run["id"],)).fetchone()
+                if not options["enabled"] or cloud and not options["sharing"]:
+                    raise AuraError("Workspace access changed; the session stopped.")
+                if not lease or lease["status"] != "running" or lease["expires"] <= time.time():
+                    raise AuraError("The creative session expired or the workspace was reset.")
+                if run["autonomous"] and (not config["enabled"] or config["revision"] != run["revision"]):
+                    raise AuraError("Idle creativity settings changed; the session stopped.")
+                db.execute("UPDATE creative_runs SET status='resting',activity='rest',message=?,rest_until=?,expires=0 WHERE id=?",
+                           (note[:700], time.time() + minutes * 60, run["id"]))
+        return None
+
     def context(self, intent):
         # A free session is genuinely unseeded: no tastes, appearance, liked work or old drafts.
         projects = self.workspace.projects()
         data = {"direction": intent, "existing_titles": [p["title"][:80] for p in projects[:20]],
+                "recent_activity_types": [r.get("activity") or r["status"] for r in self.recent() if r["status"] != "running"][:5],
                 "studio": self.inventory(),
-                "practice_areas": [s for s in self.skills() if s["points"] or s["sessions"]][:10],
+                "practice_areas": [s for s in self.skills() if s["points"] or s["sessions"]][:10] if intent != "free" else [],
                 "starting_attributes": self.attributes() if intent != "free" else [],
                 "known_skill_names": [s["name"] for s in self.skills()],
                 "freedom": "Preferences are suggestions, not requirements. Surprise us; different themes are welcome."}
@@ -262,8 +291,8 @@ class CreativityStore:
                 if draft.get("room_palette") in PALETTES and requested in owned:
                     db.execute("UPDATE creative_room SET palette=?,object=?,note=? WHERE id=1",
                                (draft["room_palette"], requested, draft.get("room_note", "")))
-                db.execute("UPDATE creative_runs SET status='completed',project_id=?,message=?,expires=0 WHERE id=?",
-                           (project_id, draft.get("reflection", "")[:700], run["id"]))
+                db.execute("UPDATE creative_runs SET status='completed',project_id=?,message=?,activity=?,expires=0 WHERE id=?",
+                           (project_id, draft.get("reflection", "")[:700], draft.get("activity", "revisit" if previous else "create"), run["id"]))
                 return project_id
 
     def room(self):

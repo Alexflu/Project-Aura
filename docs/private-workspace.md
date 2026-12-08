@@ -207,6 +207,42 @@ verified to receive its own separately enforceable app allocation.
 
 ## Verification
 
+### Studio activities and gallery (beta.12 development preview)
+
+Idle local sessions can choose **create**, **revisit**, **explore**, **practice**,
+or **rest** in the same bounded model request. Rest saves a short note and a
+5–120 minute pause without inventing a draft or awarding XP or currency. The
+normal cooldown and daily attempt limit also apply, including to rest decisions.
+A user-started invitation can override a rest. Cancellation, pause, disabling
+the workspace, changing idle settings, or resetting it invalidates an in-flight
+decision before it can commit.
+
+One in three autonomous opportunities is free exploration: tastes, appearance,
+continuations and assigned practice focus are omitted. Other directions are
+suggestions too; unrelated experiments and rest remain valid. Generation stays
+on the local Ollama adapter with no cloud fallback. Opening the gallery never
+starts a request. Voice-only mode does not run the idle creative worker.
+
+The sprite walks to the desk during a real local or invited session, reflects on
+saved work, visits the window during quiet time, and moves to her rest spot when
+she chooses a pause. Ambient room motions are local animation, not additional
+model calls or evidence of unsaved work. Existing sprite poses are reused;
+there are no newly authored sitting or handwriting frames. Pause freezes motion,
+and reduced motion keeps a stationary pose.
+
+The gallery can search titles and purposes and filter active, resting or favorite
+projects. Select a saved draft by date, compare its text with the preceding draft,
+or open the full journal. Older drafts beyond the journal's latest-20 preview are
+available here. **Let this rest** excludes a project from continuation;
+**Resume project** makes it eligible again. **Keep exploring this** marks a user
+favorite without forcing future choices. Viewing and comparing preserve originals.
+
+`tests/test_studio_activities.py` covers rest admission and revocation, draft
+history and comparisons, and station movement. `tests/test_launch_modes.py`
+covers shared profile settings, Windows instance signals and portable engine
+discovery. The packaged release check exercises both model options, gallery
+controls, pause, and voice-only tray lifecycle with disposable data and no call.
+
 `tests/test_workspace.py` checks location isolation, restart persistence, conflicts,
 idempotent drafts, opt-in/revocation, reset, missing usage, replay and failed turns.
 `tests/test_workspace_mcp.py` exercises a real MCP subprocess. Run

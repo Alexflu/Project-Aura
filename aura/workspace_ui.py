@@ -285,7 +285,8 @@ class WorkspacePanel:
             if success:
                 self.refresh_projects(result)
                 self.put(self.entry, "")
-                self.message.set("Her creative draft and note are saved locally. Earlier drafts are kept.")
+                self.message.set("Her creative draft and note are saved locally. Earlier drafts are kept." if result else
+                                 "She chose to rest. Her note is in the studio; no project or rewards were created.")
             else:
                 self.message.set(result)
         self.job = self.window.after(200, self.poll)

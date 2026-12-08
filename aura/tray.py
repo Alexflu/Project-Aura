@@ -12,6 +12,7 @@ class Instance:
     """A second launch signals the existing profile instead of creating a duplicate."""
     def __init__(self, path, command="studio"):
         self.primary=True;self.mutex=None;self.event=None;self.workspace_event=None
+        self.mode_events = {}
         if os.name!='nt':return
         from ctypes import wintypes
         self.api=ctypes.WinDLL('kernel32',use_last_error=True)
@@ -28,9 +29,12 @@ class Instance:
         self.primary=ctypes.get_last_error()!=183
         self.event=self.api.CreateEventW(None,False,False,'Local\\ProjectAura-recover-'+key)
         self.workspace_event=self.api.CreateEventW(None,False,False,'Local\\ProjectAura-workspace-'+key)
+        self.mode_events = {mode: self.api.CreateEventW(None,False,False,'Local\\ProjectAura-mode-'+mode+'-'+key) for mode in ('avatar','voice')}
         if not self.event or not self.workspace_event:
             self.close();raise OSError('Aura recovery event could not start.')
-        if not self.primary:self.api.SetEvent(self.workspace_event if command=="workspace" else self.event)
+        if not all(self.mode_events.values()):
+            self.close();raise OSError('Aura mode event could not start.')
+        if not self.primary:self.api.SetEvent(self.mode_events.get(command) or (self.workspace_event if command=="workspace" else self.event))
 
     def requested(self):
         return bool(self.event and self.api.WaitForSingleObject(self.event,0)==0)
@@ -38,10 +42,14 @@ class Instance:
     def workspace_requested(self):
         return bool(self.workspace_event and self.api.WaitForSingleObject(self.workspace_event,0)==0)
 
+    def mode_requested(self):
+        return next((mode for mode, handle in self.mode_events.items() if self.api.WaitForSingleObject(handle,0)==0), None)
+
     def close(self):
-        for handle in (self.workspace_event,self.event,self.mutex):
+        for handle in (*self.mode_events.values(),self.workspace_event,self.event,self.mutex):
             if handle:self.api.CloseHandle(handle)
         self.workspace_event=self.event=self.mutex=None
+        self.mode_events = {}
 
 
 def icon_image():
@@ -54,15 +62,18 @@ def icon_image():
 
 
 class Tray:
-    def __init__(self, visible=True):
+    def __init__(self, visible=True, mode="avatar"):
         import pystray
         self.commands=queue.SimpleQueue()
         self.desired=bool(visible)
         def send(name):return lambda icon,item:self.commands.put(name)
-        self.icon=pystray.Icon('ProjectAura',icon_image(),'Project Aura',pystray.Menu(
-            pystray.MenuItem('Open Studio',send('studio'),default=True),
+        self.icon=pystray.Icon('ProjectAura',icon_image(),'Project Aura · ' + ('Voice only' if mode == 'voice' else 'Avatar companion'),pystray.Menu(
+            pystray.MenuItem('Open conversation' if mode == 'voice' else 'Open Studio',send('studio'),default=True),
+            pystray.MenuItem('Start / end voice call',send('call')),
+            pystray.MenuItem('Mute / unmute microphone',send('mute')),
             pystray.MenuItem('Private workspace',send('workspace')),
-            pystray.MenuItem('Show / hide Aura',send('float')),
+            pystray.MenuItem('Show / hide Aura',send('float'),visible=mode == 'avatar'),
+            pystray.MenuItem('Switch to Avatar companion' if mode == 'voice' else 'Switch to Voice only',send('mode')),
             pystray.MenuItem('Pause / resume',send('pause')),
             pystray.MenuItem('Restart Aura',send('restart')),
             pystray.MenuItem('Quit Aura',send('quit'))))

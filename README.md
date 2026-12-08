@@ -8,6 +8,13 @@ Desktop companion. Digital familiar. Occasionally arrives by helicopter.
 
 ## Animated companions and a private creative studio
 
+The beta.12 development preview adds a searchable project gallery with draft
+history and comparisons, room activities, and a genuine option to rest during
+local creative sessions. It also offers **Avatar companion** and **Voice only**
+launch modes with shared conversations and settings. Switch from the tray menu;
+see [launch modes and voice standby](docs/launch-modes.md). The public download
+below is still beta.11 until the next release is published.
+
 **Included in Windows beta.11 and the current source version.** Original Aura is the default;
 Anthropomorphic Aura and the existing classic and jointed models remain options.
 These GIFs play the actual bundled frames through Aura's sprite player.

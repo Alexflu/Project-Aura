@@ -31,16 +31,43 @@ class ChatError(RuntimeError):
     pass
 
 
-def codex_executable():
+def codex_executable(profile=None):
     override = os.environ.get("AURA_CODEX_EXE")
-    candidates = ([Path(override)] if override else []) + [
-        ROOT.parent / "codexAura/codex-rs/target" / flavor / "codex.exe"
-        for flavor in ("release", "debug")
-    ]
+    if not override and profile:
+        settings = Path(profile).with_suffix(".engine.json")
+        if settings.exists():
+            try:
+                override = json.loads(settings.read_text(encoding="utf-8"))["executable"]
+                if not isinstance(override, str) or not override.strip():
+                    raise ValueError()
+            except (ValueError, KeyError, TypeError, OSError) as exc:
+                raise ChatError("The conversation engine setting is unreadable. Choose Conversation engine in Voice settings.") from exc
+    if override:
+        candidate = Path(override)
+        if candidate.is_file():
+            return candidate.resolve()
+        raise ChatError("The selected codexAura engine is missing. Choose Conversation engine in Voice settings.")
+    # Source sibling, or an adjacent installation under the portable build's
+    # version folders. Never substitute the unrelated system Codex executable.
+    roots = [ROOT.parent]
+    if getattr(sys, "frozen", False):
+        roots += list(Path(sys.executable).resolve().parents)[:4]
+    candidates = [parent / "codexAura/codex-rs/target" / flavor / "codex.exe"
+                  for parent in roots for flavor in ("release", "debug")]
     for candidate in candidates:
         if candidate.is_file():
             return candidate.resolve()
-    raise ChatError("The compiled codexAura engine was not found. Set AURA_CODEX_EXE to its codex.exe.")
+    raise ChatError("The compiled codexAura engine was not found. Choose Conversation engine in Voice settings or set AURA_CODEX_EXE.")
+
+
+def save_engine(profile, executable):
+    candidate = Path(executable).resolve()
+    if not candidate.is_file() or candidate.name.lower() != "codex.exe":
+        raise ChatError("Choose the compiled codexAura codex.exe.")
+    path = Path(profile).with_suffix(".engine.json")
+    temp = path.with_suffix(".json.tmp")
+    temp.write_text(json.dumps({"executable": str(candidate)}), encoding="utf-8")
+    temp.replace(path)
 
 
 def launch_arguments(profile, drafting=False):
@@ -51,12 +78,18 @@ def launch_arguments(profile, drafting=False):
     python = servers.get("project_aura", {}).get("command") or sys.executable
     if Path(python).name.lower() == "pythonw.exe":
         python = str(Path(python).with_name("python.exe"))
+    bridge_args = [str(ROOT / "run_aura.py"), "--mcp", "--data", str(profile)]
+    if getattr(sys, "frozen", False):
+        python = str(Path(sys.executable).parent / "bridge" / "AuraMCP.exe")
+        bridge_args = ["--data", str(profile)]
+        if not drafting and not Path(python).is_file():
+            raise ChatError("The packaged Aura bridge is missing. Restore the complete portable folder.")
     overrides = {f"mcp_servers.{name}.enabled": False for name in servers if name != "project_aura"}
     overrides.update({
         "features.apps": False,
         "mcp_servers.project_aura.enabled": True,
         "mcp_servers.project_aura.command": python,
-        "mcp_servers.project_aura.args": [str(ROOT / "run_aura.py"), "--mcp", "--data", str(profile)],
+        "mcp_servers.project_aura.args": bridge_args,
         "mcp_servers.project_aura.cwd": str(ROOT),
     })
     if drafting:
@@ -68,7 +101,7 @@ def launch_arguments(profile, drafting=False):
                         "view_image", "image_generation", "search_tool", "standalone_web_search"):
             overrides["features." + feature] = False
         overrides["web_search"] = "disabled"
-    args = [str(codex_executable())]
+    args = [str(codex_executable(profile))]
     for key, value in overrides.items():
         args += ["-c", key + "=" + json.dumps(value)]
     return args + ["app-server", "--stdio"]

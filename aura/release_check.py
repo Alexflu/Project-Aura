@@ -71,8 +71,25 @@ def run_check(report_path):
                 x, y = room.winfo_rootx(), room.winfo_rooty()
                 ImageGrab.grab(bbox=(x, y, x + room.winfo_width(), y + room.winfo_height()),
                                all_screens=True).save(screenshot)
+                x, y = panel.window.winfo_rootx(), panel.window.winfo_rooty()
+                ImageGrab.grab(bbox=(x, y, x + panel.window.winfo_width(), y + panel.window.winfo_height()),
+                               all_screens=True).save(screenshot.with_name('packaged-gallery.png'))
                 assert WorkspaceStore(profile).read_project('release-demo')['entries'][0]['title'] == 'A quiet idea'
                 report['checks'].append('private studio: saved draft, selected model and movement')
+                gallery = panel.showcase
+                assert gallery.draft_rows and gallery.versions.current() == 0
+                assert 'collect moonlight' in gallery.draft.get('1.0', 'end')
+                gallery.compare.set(True)
+                gallery.show_draft()
+                assert 'first saved draft' in gallery.draft.get('1.0', 'end')
+                gallery.search.set('no-matching-fixture')
+                assert not gallery.projects.get_children()
+                gallery.search.set('')
+                gallery.rest()
+                assert workspace.read_project('release-demo')['project']['status'] == 'resting'
+                gallery.resume()
+                assert workspace.read_project('release-demo')['project']['status'] == 'active'
+                report['checks'].append('gallery: draft, comparison, search, rest and resume')
                 app.pause()
                 panel.showcase.refresh()
                 pump(.2)
@@ -86,6 +103,23 @@ def run_check(report_path):
                 app = None
             assert ModelLibrary(profile).restore().data['id'] == 'aura.original.v1'
             report['checks'].append('selection persists; tray and windows close cleanly')
+            from .voice_app import VoiceApp
+            root = tk.Tk()
+            root.withdraw()
+            app = VoiceApp(root, Store(profile))
+            app.chat.started = True
+            try:
+                app.tray = Tray(True, mode='voice')
+                app.show_studio()
+                pump(.2)
+                app.hide_studio()
+                pump(.1)
+                assert root.state() == 'withdrawn' and not app.chat.closed
+                assert not hasattr(app, 'model') and not hasattr(app, 'idle_creativity')
+                report['checks'].append('voice-only host: shared chat, tray, hidden window, no avatar or idle worker')
+            finally:
+                app.close()
+                app = None
         report['ok'] = True
     except Exception:
         report['error'] = traceback.format_exc()

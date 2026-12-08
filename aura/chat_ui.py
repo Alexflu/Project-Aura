@@ -168,8 +168,23 @@ class ChatPanel(tk.Frame):
         tk.Label(self.voice_settings, textvariable=self.voice_status, bg=BG, fg=MUTED,
                  wraplength=500, font=("Segoe UI", 9)).pack(anchor="w", pady=(8, 0))
         self.button(self.voice_settings, "Pair phone…", self.pair_phone).pack(anchor="w", pady=(10, 0))
+        self.button(self.voice_settings, "Conversation engine…", self.choose_engine).pack(anchor="w", pady=(8, 0))
         if self.voice_settings_window:
             self.button(self.voice_settings, "Done", self.voice_settings_window.withdraw).pack(anchor="e", pady=(10, 0))
+
+    def choose_engine(self):
+        from tkinter import filedialog
+        from .chat import save_engine
+        path = filedialog.askopenfilename(parent=self.winfo_toplevel(), title="Choose the compiled codexAura engine",
+                                          filetypes=[("codexAura engine", "codex.exe")])
+        if path:
+            try:
+                if self.busy or self.voice_active() or self.connecting:
+                    raise ChatError("Finish the current reply or call before changing the engine.")
+                save_engine(self.profile, path)
+                self.manual_reconnect()
+            except ChatError as exc:
+                self.status.set(str(exc))
 
     def toggle_voice_settings(self):
         if self.voice_settings_window is None:
