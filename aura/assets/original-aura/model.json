@@ -1,0 +1,14 @@
+{
+  "schema": "aura-sprite-1",
+  "id": "aura.original.v1",
+  "name": "Original Aura · animated 2D",
+  "author": "Alexflu / OpenAI image generation",
+  "license": "MIT",
+  "sockets": {},
+  "spritesheet": "spritesheet.png",
+  "sha256": "ec4a6885651535cd8d326a2f46520ccd418aedbee2d5a2cc5a691a5caac490ed",
+  "size": [1536, 2288],
+  "cell": [192, 208],
+  "columns": 8,
+  "rows": 11
+}

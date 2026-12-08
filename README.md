@@ -4,11 +4,50 @@ A free, open-source experiment in persistent AI embodiment, supported by optiona
 
 Desktop companion. Digital familiar. Occasionally arrives by helicopter.
 
-![Project Aura approved character direction](aura/assets/approved-direction.png)
-
-*Approved art direction; some pictured options remain planned. Working capabilities are listed below.*
-
 [Beta downloads and demo](https://github.com/Alexflu/Project-Aura/releases) · [Creator rig standard](docs/model-standard.md) · [Contributing](CONTRIBUTING.md)
+
+## Animated companions and a private creative studio
+
+**Available in the current source version.** Original Aura is the default;
+Anthropomorphic Aura and the existing classic and jointed models remain options.
+These GIFs play the actual bundled frames through Aura's sprite player.
+
+| Original Aura | Anthropomorphic Aura |
+| --- | --- |
+| ![Original Aura walks, waves, jumps and looks around](docs/images/original-aura-motion.gif) | ![Anthropomorphic Aura walks, waves, jumps and looks around](docs/images/anthropomorphic-aura-motion.gif) |
+
+The anthropomorphic model came from the ChatGPT Work Pets skill. Original Aura
+uses the same reference-led animation workflow with her original 2D design.
+The artwork runs locally in Aura's independent renderer, with roaming and
+chat-activity reactions. [Make or import your own Pets model](docs/pets-as-models.md)
+includes a prompt for GPT, a converter and the supported export format.
+Each model includes provenance, a checksum and an artwork license.
+
+![Actual Aura studio room rendered with a disposable demonstration profile](docs/images/private-studio.png)
+
+The [private workspace](docs/private-workspace.md) keeps projects, drafts,
+creative notes and observed usage on a drive you choose. An optional local
+Ollama model can create and revise small projects during quiet periods, including
+free exploration beyond supplied preferences. This is opt-in and bounded;
+unattended cloud generation is disabled. The planned 25% allowance is currently
+an advisory tracking target, not an enforced provider quota.
+
+Her studio displays the selected model, a room collection and a playful
+character sheet. User-spent skill points guide practice. AuraCoin is a local
+collection counter with no monetary value. Demo media uses public artwork and
+disposable data.
+
+Start with [Windows setup](docs/windows-setup.md) or the
+[contributor quickstart](docs/contributor-quickstart.md). **Launch Aura Desktop.cmd**
+opens the floating companion and system tray, with **Open Studio**, **Private
+workspace**, **Pause / resume**, **Restart Aura** and **Quit Aura**. Closing
+Studio keeps the companion available. **Launch Aura 3D Desktop.cmd** retains the
+separate Unreal prototype and its local asset requirements.
+
+The [Agensi instruction pack](docs/agensi-listing.md) helps a compatible AI client
+set up Aura, import a model and configure a private workspace. It contains
+instructions, not a hosted AI service or the Pets skill. The source features
+above are newer than the published beta.10 ZIP described below.
 
 ## Windows beta 0.7.0-beta.10
 
@@ -25,7 +64,7 @@ The separate `tools/unreal_speech.py --text "Hello"` prototype adds local Window
 speech with volume-driven jaw motion; it does not yet produce phoneme lip sync.
 
 **3D desktop presence is now available as a local prototype:** after the Unreal
-setup, open **Launch Aura Desktop.cmd**. Aura appears in a transparent, always-on-top
+setup, open **Launch Aura 3D Desktop.cmd**. Aura appears in a transparent, always-on-top
 overlay. Drag the character to move her; use the control panel for local speech,
 pause and close. Right-clicking Aura also closes the session. This still uses the
 temporary MetaHuman appearance and requires the local Unreal installation.
@@ -75,11 +114,12 @@ Use Python 3.11+ with Tk, then:
 ```powershell
 python -m pip install -r requirements-desktop.txt -r requirements-mcp.txt
 python run_aura.py
+python -m pip install -r requirements-phone.txt
 python -m unittest discover -s tests -v
 python tools/release_smoke.py
 ```
 
-Use `--data` with a temporary filename for isolated tests. Never commit real profile databases, credentials or private reference material. [MCP setup](docs/chatgpt.md) and [privacy](docs/release-0.7.md) explain the current boundaries.
+The phone dependencies support optional gateway tests in the full suite. Use `--data` with a temporary filename for isolated tests. Never commit real profile databases, credentials or private reference material. [MCP setup](docs/chatgpt.md) and [privacy](docs/release-0.7.md) explain the current boundaries.
 
 To build Windows, install `requirements-build.txt` plus the desktop/MCP dependencies and run `python tools/build_windows.py`. To reproduce the video, install `requirements-media.txt`, generate narration with `python tools/create_tour_audio.py` on Windows, then run `python tools/export_demo.py`. Generated tour audio is already included for ordinary playback.
 

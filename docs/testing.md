@@ -1,4 +1,24 @@
-# Beta testing and release notes
+# Testing
+
+## Current source checks
+
+Windows CI uses Python 3.14 and the desktop, MCP and phone dependencies:
+
+```powershell
+python -m pip install -c requirements-lock.txt -r requirements-desktop.txt -r requirements-mcp.txt -r requirements-phone.txt
+python -m unittest discover -s tests -v
+```
+
+The current suite contains 291 tests, including sprite import, private workspace,
+usage recording, bounded local creativity and existing core behavior. For the
+animated companion's real Tk controls and movement, use
+`python tools/catgirl_smoke.py --model '@original'`; it uses a disposable profile.
+See [model import](pets-as-models.md) and [private workspace](private-workspace.md)
+for current features. A new portable build still needs packaged validation.
+
+## Historical beta.1 verification
+
+The remaining notes describe the original September beta, not current features.
 
 Version: 0.1.0-beta.1. Windows development-host verification, September 5, 2026.
 

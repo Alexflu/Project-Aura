@@ -141,12 +141,17 @@ class Avatar(tk.Canvas):
                 self.last_frame = now
                 self.job = self.after(33, self.animate)
                 return
-            self.motion.update(now - self.last_frame, self.audio_level, self.expression == "speaking",
+            dt = now - self.last_frame
+            self.motion.update(dt, self.audio_level, self.expression == "speaking",
                                self.pointer, self.paused or self.reduced, self.mood)
             self.last_frame = now
             if not self.paused and not self.reduced:
                 self.tick = int(self.motion.time * 20) + 2
-            if getattr(self,"model",None) is not None:
+            sprite = getattr(getattr(self, "model", None), "sprite", False)
+            if sprite:
+                from .sprite_model import draw
+                draw(self, dt)
+            elif getattr(self,"model",None) is not None:
                 from .models import draw
                 draw(self)
             elif self.look["outfit"] in ("tactical", "stealth"):
@@ -155,8 +160,9 @@ class Avatar(tk.Canvas):
             else:
                 self.stage_key = None
                 draw_avatar(self, self.look, self.tick, self.reduced or self.paused)
-            from .presence import decorate
-            decorate(self)
+            if not sprite:
+                from .presence import decorate
+                decorate(self)
             wheel = getattr(self, "control_wheel", None)
             if wheel and wheel.key is not None:
                 wheel.show()

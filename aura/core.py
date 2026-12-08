@@ -98,10 +98,30 @@ class Store:
                 CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, look TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, kind TEXT NOT NULL,
                     payload TEXT NOT NULL, created REAL NOT NULL, status TEXT NOT NULL, result TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS desktop_preferences (id INTEGER PRIMARY KEY CHECK(id=1),
+                    follow_chatgpt_voice INTEGER NOT NULL CHECK(follow_chatgpt_voice IN (0,1)));
+                INSERT OR IGNORE INTO desktop_preferences VALUES(1, 0);
+                CREATE TABLE IF NOT EXISTS desktop_layout (id INTEGER PRIMARY KEY CHECK(id=1),
+                    scale_percent INTEGER NOT NULL DEFAULT 100, left_px INTEGER, top_px INTEGER,
+                    stay_on_top INTEGER NOT NULL DEFAULT 1 CHECK(stay_on_top IN (0,1)));
+                INSERT OR IGNORE INTO desktop_layout(id,scale_percent,left_px,top_px) VALUES(1,100,NULL,NULL);
+                CREATE TABLE IF NOT EXISTS computer_access (id INTEGER PRIMARY KEY CHECK(id=1),
+                    enabled INTEGER NOT NULL DEFAULT 0, heartbeat REAL NOT NULL DEFAULT 0);
+                INSERT OR IGNORE INTO computer_access VALUES(1,0,0);
+                CREATE TABLE IF NOT EXISTS voice_standby (id INTEGER PRIMARY KEY CHECK(id=1),
+                    enabled INTEGER NOT NULL DEFAULT 0, muted INTEGER NOT NULL DEFAULT 0);
+                INSERT OR IGNORE INTO voice_standby(id,enabled,muted) VALUES(1,0,0);
+                CREATE TABLE IF NOT EXISTS voice_output (id INTEGER PRIMARY KEY CHECK(id=1), label TEXT NOT NULL);
+                INSERT OR IGNORE INTO voice_output VALUES(1,'');
                 PRAGMA user_version=1;
             """)
+            if "stay_on_top" not in {row[1] for row in db.execute("PRAGMA table_info(desktop_layout)")}:
+                db.execute("ALTER TABLE desktop_layout ADD COLUMN stay_on_top INTEGER NOT NULL DEFAULT 1 CHECK(stay_on_top IN (0,1))")
             db.execute("INSERT OR IGNORE INTO state VALUES(1, ?)", (json.dumps(self.defaults()),))
         self.read()
+        with self.connection() as db:
+            if "idle_seconds" not in {row[1] for row in db.execute("PRAGMA table_info(voice_standby)")}:
+                db.execute("ALTER TABLE voice_standby ADD COLUMN idle_seconds INTEGER NOT NULL DEFAULT 90")
 
     @staticmethod
     def defaults():
@@ -140,8 +160,85 @@ class Store:
         with self.connection() as db:
             return self._state(db)
 
+    def desktop_voice(self):
+        """Local-only opt-in; kept outside the version-1 shared state shape."""
+        with self.connection() as db:
+            return bool(db.execute("SELECT follow_chatgpt_voice FROM desktop_preferences WHERE id=1").fetchone()[0])
+
+    def desktop_layout(self):
+        """Local window preferences; never part of shared appearance or memory."""
+        with self.connection() as db:
+            row = db.execute("SELECT scale_percent,left_px,top_px,stay_on_top FROM desktop_layout WHERE id=1").fetchone()
+            return dict(scale_percent=row[0],left=row[1],top=row[2],stay_on_top=bool(row[3]))
+
+    def set_desktop_stay_on_top(self, enabled):
+        if type(enabled) is not bool:
+            raise AuraError("Choose whether Aura stays on top of other windows.")
+        with self.connection() as db:
+            db.execute("UPDATE desktop_layout SET stay_on_top=? WHERE id=1", (int(enabled),))
+
+    def set_desktop_scale(self, percent):
+        if type(percent) is not int or not 50 <= percent <= 150 or percent % 5:
+            raise AuraError("Choose an avatar size from 50% to 150% in steps of 5%.")
+        with self.connection() as db:
+            db.execute("UPDATE desktop_layout SET scale_percent=? WHERE id=1",(percent,))
+
+    def set_desktop_position(self, left, top):
+        if any(type(v) is not int or not -65536 <= v <= 65536 for v in (left,top)):
+            raise AuraError("The saved screen position is out of range.")
+        with self.connection() as db:
+            db.execute("UPDATE desktop_layout SET left_px=?,top_px=? WHERE id=1",(left,top))
+
+    def set_desktop_voice(self, enabled):
+        if type(enabled) is not bool:
+            raise AuraError("Choose whether to follow ChatGPT voice.")
+        with self.connection() as db:
+            db.execute("UPDATE desktop_preferences SET follow_chatgpt_voice=? WHERE id=1", (int(enabled),))
+
     def _write(self, db, state):
         db.execute("UPDATE state SET value=? WHERE id=1", (json.dumps(state),))
+
+    def computer_settings(self):
+        with self.connection() as db:
+            row = db.execute("SELECT enabled,heartbeat FROM computer_access WHERE id=1").fetchone()
+            state = self._state(db)
+            return {"enabled": bool(row[0]), "available": bool(row[0] and state["bridge"] and
+                    not state["paused"] and 0 <= time.time() - row[1] < 8)}
+
+    def set_computer_access(self, enabled):
+        if type(enabled) is not bool:
+            raise AuraError("Choose whether Aura may see and control the desktop.")
+        with self.connection() as db:
+            db.execute("UPDATE computer_access SET enabled=? WHERE id=1", (enabled,))
+
+    def computer_heartbeat(self, running=True):
+        with self.connection() as db:
+            db.execute("UPDATE computer_access SET heartbeat=? WHERE id=1", (time.time() if running else 0,))
+
+    def standby_settings(self):
+        with self.connection() as db:
+            row = db.execute("SELECT enabled,muted,idle_seconds FROM voice_standby WHERE id=1").fetchone()
+            return {"enabled": bool(row[0]), "muted": bool(row[1]), "idle_seconds": row[2]}
+
+    def set_standby(self, *, enabled=None, muted=None, idle_seconds=None):
+        if any(value is not None and type(value) is not bool for value in (enabled, muted)):
+            raise AuraError("Use on or off for local listening and mute.")
+        if idle_seconds is not None and (type(idle_seconds) is not int or idle_seconds not in (0, 30, 60, 90, 180, 300)):
+            raise AuraError("Choose 30, 60, 90, 180, or 300 seconds, or 0 to turn the idle timeout off.")
+        with self.connection() as db:
+            for key, value in (("enabled", enabled), ("muted", muted), ("idle_seconds", idle_seconds)):
+                if value is not None:
+                    db.execute("UPDATE voice_standby SET " + key + "=? WHERE id=1", (value,))
+
+    def voice_output(self):
+        with self.connection() as db:
+            return db.execute("SELECT label FROM voice_output WHERE id=1").fetchone()[0]
+
+    def set_voice_output(self, label):
+        if not isinstance(label, str) or len(label) > 200 or any(ord(char) < 32 for char in label):
+            raise AuraError("Choose an audio output from the device list.")
+        with self.connection() as db:
+            db.execute("UPDATE voice_output SET label=? WHERE id=1", (label,))
 
     def preferences(self, interests, favorite, adapt, bridge, share, reduced_motion):
         if not isinstance(interests, list) or any(x not in INTERESTS for x in interests):
@@ -227,6 +324,20 @@ class Store:
             self._write(db, self.defaults())
             db.execute("DELETE FROM history")
             db.execute("DELETE FROM requests")
+            db.execute("UPDATE desktop_preferences SET follow_chatgpt_voice=0 WHERE id=1")
+            db.execute("UPDATE desktop_layout SET scale_percent=100,left_px=NULL,top_px=NULL,stay_on_top=1 WHERE id=1")
+            db.execute("UPDATE computer_access SET enabled=0,heartbeat=0 WHERE id=1")
+            db.execute("UPDATE voice_standby SET enabled=0,muted=0,idle_seconds=90 WHERE id=1")
+            db.execute("UPDATE voice_output SET label='' WHERE id=1")
+        from .continuity import ContinuityStore, memory_path
+        if memory_path(self.path).exists():
+            ContinuityStore(self.path).reset()
+        from .archive import ArchiveStore, archive_path
+        if archive_path(self.path).exists():
+            ArchiveStore(self.path).reset()
+        from .workspace import WorkspaceStore, exists as workspace_exists
+        if workspace_exists(self.path):
+            WorkspaceStore(self.path).reset()
 
     def enqueue(self, kind, payload):
         if kind == "appearance":
@@ -317,7 +428,7 @@ class Store:
         state = self.read()
         if not state["bridge"]:
             raise AuraError("Enable the ChatGPT connection in Aura first.")
-        result = {"version": "0.7.0-beta.10", "paused": state["paused"], "appearance": state["look"], "choices": OPTIONS}
+        result = {"version": "0.7.0-beta.9", "paused": state["paused"], "appearance": state["look"], "choices": OPTIONS}
         if state["share"]:
             result["preferences"] = {"interests": state["interests"], "favorite_palette": state["favorite"]}
         return result

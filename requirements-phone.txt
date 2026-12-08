@@ -1,0 +1,3 @@
+# Source desktop phone connection; existing installations may already provide it.
+cryptography==49.0.0
+qrcode==8.2

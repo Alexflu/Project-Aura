@@ -1,0 +1,16 @@
+{
+  "asset": "spritesheet.png",
+  "sha256": "ec4a6885651535cd8d326a2f46520ccd418aedbee2d5a2cc5a691a5caac490ed",
+  "created_local_date": "2026-12-07",
+  "origin": "Generated for Alexflu with the built-in OpenAI image-generation tool, at the user's request to animate the original 2D Aura design while retaining Catgirl Aura.",
+  "references": [
+    {"file": "../approved-direction.png", "sha256": "770dbc2ad5c5b68db12da1015d7a52de04e6ee7d7fd89b67c305e728c315ba95", "role": "Original approved identity; short-haired Stealth Striker variant"},
+    {"file": "../aura-atlas-v1.png", "sha256": "3ebe11f17780df7e5d5b260eb6aa09e32763cd72897b78d43bc9b51673ff10b1", "role": "Existing 2D artwork; second-column short-haired Stealth Striker"}
+  ],
+  "processing": "Canonical character and separate state/direction strips generated from references. Connected poses extracted, each standard row registered with a shared transform, jump displacement preserved, two directional rows registered to the same neutral frame, transparent atlas assembled, green chroma edge spill removed. No new character shapes were drawn procedurally.",
+  "selected_source_revisions": {"idle": "idle-v2", "running-right": "running-right-v3", "running-left": "running-left", "waving": "waving", "jumping": "jumping-v2", "failed": "failed", "waiting": "waiting", "running": "running-v2", "review": "review", "look": ["look-row-9", "look-row-10"]},
+  "authoring_record": "../../../artifacts/original-aura/generation-current.json",
+  "license": "MIT; see LICENSE.txt. Applies to the contributor's rights in this artwork; no claim of exclusive rights in AI-generated content.",
+  "exclusions": "No ChatGPT desktop code, proprietary authoring/plugin scripts, built-in pet artwork or OpenAI logos are bundled with this model.",
+  "runtime": "Project Aura's sprite player and offline roaming controller; no Pets account or service required. Catgirl Aura and original source artwork are retained unchanged."
+}

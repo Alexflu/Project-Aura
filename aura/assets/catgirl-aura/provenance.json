@@ -1,0 +1,12 @@
+{
+  "asset": "spritesheet.png",
+  "sha256": "493d00802afc7cf393933ee246b559ee613ef7776fe9432db646518ad7b9b85f",
+  "created": "2026-12-07",
+  "origin": "Generated for Alexflu with OpenAI image generation as an adult catgirl version of the user-approved original Aura Stealth Striker artwork.",
+  "reference": "../approved-direction.png",
+  "reference_sha256": "770dbc2ad5c5b68db12da1015d7a52de04e6ee7d7fd89b67c305e728c315ba95",
+  "processing": "Generated state strips; background removal, frame registration, atlas assembly and edge cleanup in the original pet creation workflow. The final PNG is included byte-for-byte without further image edits.",
+  "license": "MIT; see LICENSE.txt. Applies to the contributor's rights in this artwork; no claim of exclusive rights in AI-generated content.",
+  "exclusions": "No ChatGPT desktop code, proprietary work-pets plugin scripts, built-in pet artwork, or OpenAI logos are included.",
+  "runtime": "Project Aura's independently implemented sprite player; no ChatGPT account or Pets service is required for playback."
+}

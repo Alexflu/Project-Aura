@@ -26,3 +26,25 @@ unreal/**/*.sln
 unreal/AuraBody/Content/Characters/
 unreal/AuraBody/Content/Aura/
 unreal/AuraBody/Content/MetaHumans/
+unreal/AuraBody/Content/Outfits/
+
+# Optional, hash-pinned local perception models; install with tools/install_gesture_model.py.
+aura/assets/perception/vendor/
+
+# Android local SDK settings and generated app/model/signing files.
+android/.gradle/
+android/**/build/
+android/local.properties
+android/app/src/main/assets/wake-model.zip
+*.apk
+*.keystore
+
+# Per-profile phone certificates, pairing state and device capabilities.
+*.phone/
+
+# Local design-reference library, including personal photo references.
+/references/model-design/
+
+# Private companion workspaces and per-profile location pointers.
+*.workspace/
+*.workspace-location.json

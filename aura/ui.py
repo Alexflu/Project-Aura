@@ -1,4 +1,4 @@
-"""Native desktop workbench and floating avatar. No network access in this module."""
+"""Native workbench and avatar, with an optional user-opened loopback preview."""
 from __future__ import annotations
 import json
 import os
@@ -19,6 +19,9 @@ PANEL, TEXT, MUTED, ACCENT = "#19212F", "#F0F1F8", "#A5B2C8", "#B6A0FF"
 class App:
     def __init__(self, root, store):
         self.root, self.store = root, store
+        from .continuity import ContinuityStore
+        self.memory = ContinuityStore(store.path)
+        self.memory_panel = None
         root.tk.call("tk", "scaling", 4 / 3)
         self.preview = None
         from .equipment import Inventory
@@ -30,6 +33,7 @@ class App:
         self.instance = None
         self.lifecycle_job = None
         self.app_meter = None
+        self.perception = None
         from .model_library import ModelLibrary
         self.model_library = ModelLibrary(store.path)
         self.model = self.model_library.restore()
@@ -63,6 +67,7 @@ class App:
         self.label(header, "Aura Studio", size=23, bold=True).pack(side="left")
         self.pause_btn = self.button(header, "Pause Aura", self.pause)
         self.pause_btn.pack(side="right")
+        self.button(header, "Camera & microphone", self.open_perception).pack(side="right", padx=8)
         body = tk.Frame(root, bg=BG)
         body.pack(fill="both", expand=True, padx=24)
         left = tk.Frame(body, bg=BG, width=345)
@@ -86,6 +91,13 @@ class App:
         self.root.bind_all("<Control-space>", lambda e: self.safe(self.open_controls))
         self.tabs = ttk.Notebook(body)
         self.tabs.pack(side="left", fill="both", expand=True)
+        from .chat_ui import ChatPanel
+        self.chat_page = tk.Frame(self.tabs, bg=PANEL)
+        self.tabs.add(self.chat_page, text="Chat")
+        self.chat = ChatPanel(self.chat_page, store.path, speak=self.speak_chat, stop_speech=self.speech.stop)
+        self.chat.pack(fill="both", expand=True)
+        from .workspace_idle import IdleCreativity
+        self.idle_creativity = IdleCreativity(store.path)
         self.look_page = self.page("Appearance")
         self.presence_page = self.page("Presence")
         self.gear_page = self.page("Equipment")
@@ -93,6 +105,7 @@ class App:
         self.connect_page = self.page("Connection")
         self.model_page = self.page("Models")
         self.data_page = self.page("Your data")
+        self.tabs.select(self.look_page)
         self.build_appearance()
         self.build_presence()
         self.build_equipment()
@@ -107,6 +120,10 @@ class App:
         self.sync_look()
         self.poll()
         self.voice_poll()
+        if self.memory.settings()["enabled"]:
+            checkpoint = self.memory.resume()["checkpoint"]
+            if checkpoint and not self.model_library.warning:
+                self.status.set("Ready to resume: " + checkpoint["title"] + ". Open Your data > Task memory.")
 
     def label(self, parent, text, size=11, color=TEXT, bold=False):
         return tk.Label(parent, text=text, bg=parent.cget("bg"), fg=color,
@@ -187,7 +204,7 @@ class App:
 
     def demo_speaking(self):
         if self.model and 'mouth' not in self.model.data['sockets']:
-            raise AuraError("This model has no mouth animation yet. Choose Default Aura in Models to preview speech.")
+            raise AuraError("This model has no mouth animation yet. Choose Classic Aura in Models to preview speech.")
         self.app_meter = None
         self.speech.stop()
         self.avatar.audio_level = None
@@ -349,6 +366,14 @@ class App:
         self.button(row, "Dock right", lambda: self.dock_avatar("right")).pack(side="left", padx=(0, 8))
         self.button(row, "Play entrance", self.entrance).pack(side="left")
 
+    def open_perception(self):
+        from .perception import PerceptionService
+        if self.perception is None:
+            self.perception = PerceptionService()
+        self.perception.buffer.set_enabled(not self.store.read()["paused"])
+        self.perception.open()
+        self.status.set("Camera panel opened. Devices stay off until you press Start preview.")
+
     def refresh_audio_apps(self):
         from .app_audio import sessions, devices
         kind=self.audio_kind.get()
@@ -387,6 +412,13 @@ class App:
         if self.floating and self.floating.winfo_exists():
             result.append(self.float_avatar)
         return result
+
+    def speak_chat(self, text):
+        if self.store.read()["paused"]:
+            raise AuraError("Resume Aura before speaking.")
+        self.app_meter = None
+        self.end_demo()
+        self.speech.speak(text, self.voice.get())
 
     def speak_text(self):
         self.app_meter = None
@@ -456,6 +488,8 @@ class App:
             self.speech.delay_ms = self.delay.get()
             level = self.app_meter.level() if self.app_meter else self.speech.poll()
             active = self.app_meter is not None or self.speech.state != "idle"
+            if self.chat.voice_active():
+                level, active = self.chat.voice_level(), True
             from .music import MODES
             mode=MODES[self.music_mode.get()]
             available=self.app_meter is not None and self.model is not None and not self.avatar.paused and not self.avatar.reduced
@@ -472,7 +506,28 @@ class App:
             self.stop_speech()
             self.voice_state.configure(text="Audio unavailable")
             self.status.set(str(exc))
+        self.update_sprite_activity()
         self.voice_job = self.root.after(25, self.voice_poll)
+
+    def update_sprite_activity(self):
+        from .sprite_behavior import chat_activity
+        activity = chat_activity(self.chat, self.speech.state, bool(self.pending_ids),
+                                 self.chat.voice_level() if self.chat.voice_active() else 0.0)
+        outcome = getattr(self.chat, "companion_outcome", (0, "idle"))
+        changed = outcome != getattr(self, "sprite_outcome_seen", outcome)
+        self.sprite_outcome_seen = outcome
+        for surface in self.avatars():
+            surface.sprite_activity = activity
+            if changed and getattr(self.model, "sprite", False):
+                surface.sprite_pending_cue = outcome[1] if outcome[1] != "idle" else None
+
+    def set_catgirl_roaming(self):
+        self.ui_preferences.save(self.ui_preferences.tray_visible,
+                                 catgirl_roaming=self.catgirl_roaming.get())
+        for surface in self.avatars():
+            surface.sprite_roaming = self.catgirl_roaming.get()
+        self.status.set("Animated Aura will roam and explore." if self.catgirl_roaming.get()
+                        else "Animated Aura stays here and still reacts to your activities.")
 
     def update_music_choice(self):
         self.status.set('Music reaction selected. Follow your music app or output device; use a layered model in Models. Genre is a style choice, not automatically detected.')
@@ -487,6 +542,9 @@ class App:
     def entrance(self):
         if self.avatar.paused or self.avatar.reduced:
             raise AuraError("Resume Aura and turn off Reduce motion to play an entrance.")
+        if getattr(self.model, "sprite", False):
+            self.play_model_motion("jump")
+            return
         for avatar in self.avatars():
             avatar.arrival = avatar.tick
         self.open_showcase(entrance_only=True)
@@ -516,10 +574,10 @@ class App:
     def build_models(self):
         p=self.scrollable_content(self.model_page)
         self.label(p,"Models & shared animation",size=17,bold=True).pack(anchor="w")
-        self.paragraph(p,"Aura Rig 1 accepts original PNG layers on named joints. Compatible bodies share idle, inspect, wave, draw, bow and casting motions. It does not yet import VRM, Live2D or arbitrary 3D files.")
-        self.model_info=self.label(p,"Default illustrated / classic body",size=11,color=ACCENT)
+        self.paragraph(p,"Original Aura is the default. She and Anthropomorphic Aura walk, look around and play while they accompany you, and react to work and requests for input. All your models remain available below.")
+        self.model_info=self.label(p,"Classic illustrated / procedural body",size=11,color=ACCENT)
         self.model_info.configure(wraplength=470);self.model_info.pack(anchor="w",pady=10)
-        self.model_list=tk.Listbox(p,height=4,bg="#202A3D",fg=TEXT,selectbackground="#655493",
+        self.model_list=tk.Listbox(p,height=5,bg="#202A3D",fg=TEXT,selectbackground="#655493",
                                    relief="flat",exportselection=False,font=("Segoe UI",10))
         self.model_list.pack(fill="x",pady=5)
         self.model_list.bind("<Double-Button-1>",lambda e:self.safe(self.choose_library_model))
@@ -530,10 +588,19 @@ class App:
         self.button(row,"Import model.json…",self.import_model).pack(side="left")
         self.button(p,"Try illustrated Aura rig",lambda:self.set_model(self.model_library.choose("@illustrated"))).pack(anchor="w",pady=5)
         self.button(p,"Open reference rig",self.use_reference_model).pack(anchor="w",pady=5)
-        self.button(p,"Restore default Aura",self.clear_model).pack(anchor="w",pady=5)
+        self.button(p,"Restore default Aura",self.restore_default_model).pack(anchor="w",pady=5)
+        self.catgirl_roaming=tk.BooleanVar(value=self.ui_preferences.catgirl_roaming)
+        roaming=self.check(p,"Let animated Aura roam and explore",self.catgirl_roaming)
+        roaming.configure(command=lambda:self.safe(self.set_catgirl_roaming))
         row=tk.Frame(p,bg=PANEL);row.pack(fill="x",pady=12)
+        self.model_motion_buttons={}
         for motion in ("wave","inspect","draw","bow","stretch"):
-            self.button(row,motion.title(),lambda m=motion:self.play_model_motion(m)).pack(side="left",padx=(0,8))
+            button=self.button(row,motion.title(),lambda m=motion:self.play_model_motion(m))
+            button.pack(side="left",padx=(0,8));self.model_motion_buttons[motion]=button
+        row=tk.Frame(p,bg=PANEL);row.pack(fill="x",pady=(0,10))
+        for motion in ("jump","look","think"):
+            button=self.button(row,motion.title(),lambda m=motion:self.play_model_motion(m))
+            button.pack(side="left",padx=(0,8));self.model_motion_buttons[motion]=button
         self.paragraph(p,"The reference rig is a technical mannequin, not a replacement for Aura's approved artwork. Draw requires a holster item. Imported packs and your selection are saved locally. Restart restores your model; missing or damaged packs fall back to default Aura.")
         self.paragraph(p,"Compatibility depends on declared joints and sockets. Missing optional joints disable those motions; extra joints and custom art remain allowed. See docs/model-standard.md and the reference pack for authoring.")
 
@@ -549,16 +616,23 @@ class App:
     def update_model_info(self):
         model=self.model
         self.model_info.configure(text=(model.data["name"]+" · "+model.data["author"]+" · "+model.data["license"]+
-            "\nMotions: "+", ".join(model.capabilities)) if model else "Default illustrated / classic body")
+            "\nMotions: "+", ".join(model.capabilities)) if model else "Classic illustrated / procedural body")
 
         if model and model.data["id"]=="aura.illustrated.v1":
             self.model_info.configure(text=self.model_info.cget("text")+"\nBody-rig preview: facial and lip animation are unfinished.")
+        if getattr(model,"sprite",False):
+            self.model_info.configure(text=self.model_info.cget("text")+"\nFixed artwork; outfit changes, equipment and lip-sync are not available for this body.")
+        for motion,button in self.model_motion_buttons.items():
+            button.configure(state="normal" if model and motion in model.capabilities else "disabled")
+        self.mouth_preview_btn.configure(state="disabled" if model and 'mouth' not in model.data['sockets'] else "normal")
 
     def set_model(self,model):
         self.model=model
         for surface in self.avatars():
             surface.model_motion='idle'
             surface.model_motion_started=-100
+            surface.sprite_model=None
+            surface.sprite_pending_cue=None
         self.update_model_info()
         self.refresh_model_library()
         self.sync_look()
@@ -571,7 +645,7 @@ class App:
         self.status.set("Model selected and saved for next launch.")
 
     def import_model(self):
-        path=filedialog.askopenfilename(parent=self.root,title="Choose Aura Rig 1 model",filetypes=[("Model manifest","*.json")])
+        path=filedialog.askopenfilename(parent=self.root,title="Choose Aura model manifest",filetypes=[("Model manifest","*.json")])
         if path:
             _,model=self.model_library.import_model(path)
             self.set_model(model)
@@ -584,14 +658,22 @@ class App:
     def clear_model(self):
         self.set_model(self.model_library.choose(None))
 
+    def restore_default_model(self):
+        from .model_library import DEFAULT_MODEL
+        self.set_model(self.model_library.choose(DEFAULT_MODEL))
+        self.status.set("Original Aura restored as the default model.")
+
     def play_model_motion(self,motion):
-        if not self.model:raise AuraError("Choose a rigged model first.")
+        if not self.model:raise AuraError("Choose a model first.")
         if self.avatar.paused or self.avatar.reduced:raise AuraError("Resume Aura and disable Reduce motion first.")
-        if motion not in self.model.capabilities:raise AuraError("This model does not declare the joints/sockets for that motion.")
+        if motion not in self.model.capabilities:raise AuraError("This model does not support that motion.")
         if motion=="draw" and "holster" not in self.inventory.equipped:raise AuraError("Equip a holster item before Draw.")
         for surface in self.avatars():
-            surface.model_motion=motion;surface.model_motion_started=surface.motion.time
-        self.status.set("Playing shared rig motion: "+motion)
+            if getattr(self.model,"sprite",False):
+                surface.sprite_pending_cue=motion
+            else:
+                surface.model_motion=motion;surface.model_motion_started=surface.motion.time
+        self.status.set("Playing model motion: "+motion)
 
     def build_equipment(self):
         p = self.gear_page
@@ -739,6 +821,10 @@ class App:
         result = self.store.record_activity(self.activity.get())
         self.preview = None
         self.sync_look()
+        if getattr(self.model,"sprite",False):
+            cue = {"fitness":"jump", "gaming":"wave", "music":"wave"}.get(self.activity.get(),"inspect")
+            for surface in self.avatars():
+                surface.sprite_pending_cue=cue
         self.status.set(result)
 
     def build_connection(self):
@@ -855,9 +941,12 @@ class App:
         self.label(p, "Your preferences, your control.", size=17, bold=True).pack(anchor="w")
         self.paragraph(p, "Aura stores appearance, up to 20 previous looks, selected interests, activity counts, settings and up to 100 request records (including proposed speech text) on this computer. There is no telemetry, microphone recording or screen capture.")
         self.paragraph(p, "Data is not encrypted. Other programs running as you may read it. Sharing through MCP is off by default; when enabled, tool inputs and results may be processed by your connected provider.")
-        self.button(p, "Export my preferences", self.export).pack(anchor="w", pady=(0, 10))
+        self.button(p, "Task memory", self.open_memory).pack(anchor="w", pady=(0, 10))
+        self.button(p, "Private workspace", self.chat.open_workspace).pack(anchor="w", pady=(0, 10))
+        self.paragraph(p, "Task memory keeps progress across restarts. Use Chats & memories in the Chat tab to save text and voice transcripts, import older conversations, and manage personal notes. Local storage and AI recall have separate controls.")
+        self.button(p, "Export my data", self.export).pack(anchor="w", pady=(0, 10))
         self.button(p, "Forget my data and reset Aura", self.forget).pack(anchor="w", pady=(0, 16))
-        self.paragraph(p, "Reset clears Aura's local preferences, history and request records, and disables the connection. Imported model artwork, tray visibility, exports, backups and information shared with another service are retained.")
+        self.paragraph(p, "Reset clears Aura's local preferences, history, request records, task memory, chat archive and workspace, and disables their sharing. Original Codex/ChatGPT chats, imported artwork, exports, backups and information shared with another service are retained.")
         from .updater import enabled
         self.auto_updates = tk.BooleanVar(value=enabled())
         tk.Checkbutton(p, text="Check for updates when Aura opens", variable=self.auto_updates,
@@ -868,6 +957,13 @@ class App:
         path = self.paragraph(p, "Local data: " + str(self.store.path))
         path.configure(wraplength=490)
 
+    def open_memory(self):
+        if self.memory_panel and self.memory_panel.window.winfo_exists():
+            self.memory_panel.window.lift()
+            return
+        from .continuity_ui import MemoryPanel
+        self.memory_panel = MemoryPanel(self)
+
     def save_update_preference(self):
         from .updater import set_enabled
         set_enabled(self.auto_updates.get())
@@ -876,17 +972,23 @@ class App:
     def export(self):
         path = filedialog.asksaveasfilename(parent=self.root, title="Export Aura data", defaultextension=".json", initialfile="aura-preferences.json", filetypes=[("JSON", "*.json")])
         if path:
-            if Path(path).resolve() in (self.store.path.resolve(), self.inventory.path.resolve(), self.ui_preferences.path.resolve(), self.model_library.settings.resolve()):
+            from .archive import archive_path
+            from .workspace import WorkspaceStore, workspace_root, location_file, exists as workspace_exists
+            if Path(path).resolve() in (self.store.path.resolve(), self.memory.path.resolve(), archive_path(self.store.path), self.inventory.path.resolve(), self.ui_preferences.path.resolve(), self.model_library.settings.resolve(), workspace_root(self.store.path) / "workspace.sqlite3", location_file(self.store.path)):
                 raise AuraError("Choose an export filename different from Aura's database.")
-            Path(path).write_text(json.dumps({"schema": 1, "preferences": self.store.read(), "equipment": {"items": self.inventory.custom, "equipped": self.inventory.equipped}}, indent=2), encoding="utf-8")
-            self.status.set("Preferences exported. Keep the file private if it contains personal interests.")
+            workspace = WorkspaceStore(self.store.path).export() if workspace_exists(self.store.path) else None
+            Path(path).write_text(json.dumps({"schema": 1, "preferences": self.store.read(), "equipment": {"items": self.inventory.custom, "equipped": self.inventory.equipped}, "continuity": self.memory.export(), "workspace": workspace}, indent=2), encoding="utf-8")
+            self.status.set("Local data exported, including task memory. Keep the file private.")
 
     def forget(self):
-        if messagebox.askyesno("Reset Aura", "Clear local preferences, appearance history and queued requests? This cannot be undone.", parent=self.root):
+        if messagebox.askyesno("Reset Aura", "Clear local preferences, appearance history, queued requests, task memory, chat archive and private workspace? Original Codex/ChatGPT chats and exported backups remain. This cannot be undone.", parent=self.root):
             self.stop_speech()
             self.speech_text.delete("1.0", "end")
             self.store.forget()
-            self.clear_model()
+            if self.memory_panel and self.memory_panel.window.winfo_exists():
+                self.memory_panel.window.destroy()
+            self.memory_panel = None
+            self.restore_default_model()
             self.inventory.reset()
             self.refresh_equipment()
             self.preview = None
@@ -896,6 +998,7 @@ class App:
             self.status.set("Local data reset. Connection disabled.")
 
     def pause(self):
+        self.chat.close_voice()
         self.end_demo()
         self.stop_speech()
         self.store.set_paused(not self.store.read()["paused"])
@@ -906,6 +1009,10 @@ class App:
 
     def sync_look(self):
         state = self.store.read()
+        if state["paused"]:
+            self.chat.close_voice()
+        if self.perception:
+            self.perception.buffer.set_enabled(not state["paused"])
         if self.preview is None:
             self.avatar.look = state["look"].copy()
             self.update_body_controls(state["look"])
@@ -915,6 +1022,7 @@ class App:
         for surface in self.avatars():
             surface.equipment = self.inventory.selected()
             surface.model = self.model
+            surface.sprite_roaming = self.catgirl_roaming.get()
         if self.showcase and self.showcase.window.winfo_exists():
             self.showcase.scene.reduced = state["reduced_motion"]
         if self.showcase and self.showcase.window.winfo_exists() and state["paused"]:
@@ -941,11 +1049,12 @@ class App:
         window.withdraw()
         self.floating = window
         window.title("Aura · drag to move")
-        window.geometry("280x540+60+90")
+        window.geometry("240x280+60+90" if getattr(self.model,"sprite",False) else "280x540+60+90")
         window.overrideredirect(True)
         window.attributes("-topmost", True)
         window.configure(bg=BG)
         if os.name == "nt":
+            window.attributes("-toolwindow", True)
             window.attributes("-transparentcolor", BG)
         self.float_avatar = Avatar(window, self.store.read()["look"], width=245, height=285)
         self.float_avatar.desktop_mode = True
@@ -953,9 +1062,9 @@ class App:
         self.float_avatar.audio_level = self.avatar.audio_level
         self.float_avatar.mood, self.float_avatar.effect = self.mood.get(), self.effect.get()
         self.float_avatar.pack(fill="both", expand=True)
-        self.float_avatar.bind("<ButtonPress-1>", lambda e: setattr(self, "drag", (e.x_root-window.winfo_x(), e.y_root-window.winfo_y())))
-        from .presence import move
-        self.float_avatar.bind("<B1-Motion>", lambda e: move(window, e.x_root-self.drag[0], e.y_root-self.drag[1]) if hasattr(self, "drag") and not self.control_wheel.key else None)
+        self.float_avatar.bind("<ButtonPress-1>", self.begin_float_drag)
+        self.float_avatar.bind("<B1-Motion>", self.move_float_drag)
+        self.float_avatar.bind("<ButtonRelease-1>", self.end_float_drag)
         self.float_avatar.bind("<Double-Button-1>", lambda e: self.safe(self.entrance))
         menu = tk.Menu(window, tearoff=False, bg=PANEL, fg=TEXT, activebackground=ACCENT, activeforeground=BG)
         menu.add_command(label="Open Aura Studio", command=self.show_studio)
@@ -971,7 +1080,11 @@ class App:
         menu.add_separator()
         menu.add_command(label="Pause / resume", command=lambda: self.safe(self.pause))
         menu.add_command(label="Hide Aura", command=self.toggle_float)
-        self.float_avatar.bind("<Button-3>", lambda e: menu.tk_popup(e.x_root, e.y_root))
+        menu.add_separator()
+        menu.add_command(label="Private workspace", command=self.chat.open_workspace)
+        menu.add_command(label="Restart Aura", command=self.restart)
+        menu.add_command(label="Quit Aura", command=self.close)
+        self.float_avatar.bind("<Button-3>", lambda e: self.popup_menu(menu,e.x_root,e.y_root))
         window.bind("<Escape>", lambda e: self.toggle_float())
         self.sync_look()
         window.deiconify()
@@ -995,12 +1108,53 @@ class App:
             bg="#293348", fg=TEXT, activebackground=ACCENT, relief="flat", cursor="hand2",
             font=("Segoe UI", 9, "bold"), takefocus=True)
         self.float_handle.place(relx=1, x=-8, y=8, anchor="ne")
+        if getattr(self.model,"sprite",False):
+            from .presence import dock
+            dock(window,"right")
         self.status.set("Open Controls or press focused Ctrl+Space. Use arrow keys to select, Enter/Space to activate, Escape to close. Shift-hover is optional.")
+
+    def begin_float_drag(self,event):
+        if getattr(getattr(self,"control_wheel",None),"key",None) is not None:
+            return
+        self.drag=(event.x_root-self.floating.winfo_x(),event.y_root-self.floating.winfo_y())
+        self.float_avatar.sprite_dragging=True
+
+    def move_float_drag(self,event):
+        if hasattr(self,"drag") and not self.control_wheel.key:
+            from .presence import move
+            move(self.floating,event.x_root-self.drag[0],event.y_root-self.drag[1])
+
+    def end_float_drag(self,event=None):
+        if hasattr(self,"drag"):
+            del self.drag
+        self.float_avatar.sprite_dragging=False
+        self.float_avatar.sprite_area_refresh=0
+        self.float_avatar.sprite_position=None
+
+    def popup_menu(self,menu,x,y):
+        surfaces=self.avatars()
+        for surface in surfaces:
+            surface.sprite_menu_open=True
+        def released(event=None):
+            for surface in surfaces:
+                surface.sprite_menu_open=False
+        menu.bind("<Unmap>",released)
+        try:
+            menu.tk_popup(x,y)
+        except tk.TclError:
+            released()
+            raise
+        finally:
+            menu.grab_release()
+            # Native Windows menus return only after dismissal and do not
+            # reliably emit Tk's Unmap event; X11 menus are nonblocking.
+            if os.name == "nt" or not menu.winfo_ismapped():
+                released()
 
     def resize_float(self, factor):
         if self.floating and self.floating.winfo_exists():
             height = max(280, min(760, round(self.floating.winfo_height() * factor)))
-            width = round(height * .52)
+            width = round(height * (240 / 280 if getattr(self.model,"sprite",False) else .52))
             self.floating.geometry(f"{width}x{height}")
 
     def refresh_requests(self):
@@ -1027,18 +1181,22 @@ class App:
         try:
             self.refresh_requests()
             self.sync_look()
+            if hasattr(self, "idle_creativity"):
+                busy = (self.chat.busy or self.chat.connecting or self.chat.voice_active() or
+                        self.chat.phone_active() or self.speech.state != "idle" or
+                        bool(self.showcase and self.showcase.window.winfo_exists()) or bool(self.pending_ids))
+                self.idle_creativity.tick(busy=busy)
         except (AuraError, sqlite3.Error) as exc:
             self.status.set("Data unavailable: " + str(exc))
         self.poll_job = self.root.after(1000, self.poll)
 
     def show_studio(self):
-        self.root.deiconify()
-        self.root.lift()
+        from .presence import present
+        present(self.root)
 
     def hide_studio(self):
         if self.tray:
-            if not self.tray.visible and (not self.floating or not self.floating.winfo_exists()):
-                self.toggle_float()
+            self.tray.visible = True
             self.root.withdraw()
         else:
             self.close()
@@ -1057,31 +1215,59 @@ class App:
         menu = tk.Menu(self.root, tearoff=False, bg=PANEL, fg=TEXT)
         menu.add_command(label="Open Studio", command=self.show_studio)
         menu.add_command(label="Hide Studio", command=self.hide_studio)
-        menu.add_command(label="Show tray icon" if self.tray and not self.tray.visible else "Hide tray icon",
-                         command=lambda: self.safe(self.set_tray_visible), state="normal" if self.tray else "disabled")
+        menu.add_command(label="Private workspace", command=self.chat.open_workspace)
         menu.add_command(label="Models & animations", command=lambda: (self.show_studio(), self.tabs.select(self.model_page)))
+        menu.add_command(label="Camera & microphone", command=lambda: self.safe(self.open_perception))
         menu.add_command(label="Dock left", command=lambda: self.dock_avatar("left"))
         menu.add_command(label="Dock right", command=lambda: self.dock_avatar("right"))
         menu.add_separator()
+        menu.add_command(label="Restart Aura", command=self.restart)
         menu.add_command(label="Quit Aura", command=self.close)
         self.active_menu = menu
         x,y=self.root.winfo_pointerxy()
-        menu.tk_popup(x,y)
+        self.popup_menu(menu,x,y)
 
     def lifecycle_poll(self):
+        if self.perception:
+            self.perception.buffer.status()
+            if "gesture_stop" in self.perception.buffer.take_events() and not self.store.read()["paused"]:
+                self.pause()
+                self.status.set("Open palm paused Aura and stopped camera/microphone capture.")
         if self.instance and self.instance.requested():
             self.show_studio()
+        if self.instance and self.instance.workspace_requested():
+            self.chat.open_workspace()
         if self.tray:
             import queue
             while True:
                 try:command=self.tray.commands.get_nowait()
                 except queue.Empty:break
-                action={"studio":self.show_studio,"float":self.toggle_float,"pause":self.pause,"tray":self.set_tray_visible,"quit":self.close}[command]
+                action={"studio":self.show_studio,"workspace":self.chat.open_workspace,"float":self.toggle_float,"pause":self.pause,"tray":self.set_tray_visible,"restart":self.restart,"quit":self.close}[command]
                 self.safe(action)
-                if command=="quit":return
+                if command in ("quit","restart"):return
         self.lifecycle_job=self.root.after(100,self.lifecycle_poll)
 
+    def restart(self):
+        import sys
+        script = Path(__file__).resolve().parents[1] / "run_aura.py"
+        arguments = [sys.executable] + ([] if getattr(sys,"frozen",False) else [str(script)])
+        arguments += ["--data",str(self.store.path)]
+        if self.root.state() != "withdrawn":
+            arguments.append("--studio")
+        arguments.append("--desktop" if self.floating and self.floating.winfo_exists() else "--no-desktop")
+        panel = getattr(self.chat,"workspace_panel",None)
+        if panel and panel.window.winfo_exists():
+            arguments.append("--workspace")
+        self.restart_arguments = arguments
+        self.close()
+
     def close(self):
+        if hasattr(self, "idle_creativity"):
+            self.idle_creativity.close()
+        self.chat.close()
+        if self.perception:
+            self.perception.close()
+            self.perception = None
         self.app_meter = None
         self.speech.stop()
         if self.lifecycle_job:
@@ -1104,11 +1290,14 @@ class App:
         self.root.destroy()
 
 
-def run(path=None, studio=False):
+def run(path=None, studio=False, chat=False, workspace=False, floating=None):
+    from .windows_admin import relaunch_as_administrator
+    if relaunch_as_administrator():
+        return
     prepare_display()
     store=Store(path)
     from .tray import Instance, Tray
-    instance=Instance(store.path)
+    instance=Instance(store.path, command="workspace" if workspace else "studio")
     if not instance.primary:
         instance.close()
         return
@@ -1116,18 +1305,23 @@ def run(path=None, studio=False):
     if not studio:root.withdraw()
     try:
         app=App(root, store)
+        if chat:
+            app.tabs.select(app.chat_page)
         app.instance=instance
-        if not studio and os.name=="nt":
+        if os.name=="nt":
             try:
-                app.tray=Tray(app.ui_preferences.tray_visible)
-                app.toggle_float()
+                app.tray=Tray(True)
             except Exception as exc:
                 if app.tray:app.tray.close()
                 app.tray=None
                 app.show_studio()
                 app.status.set("Tray unavailable; Studio stays open: " + str(exc))
-        else:
+        if floating is True or floating is None and not studio and not chat:
+            app.toggle_float()
+        if studio or chat or not app.tray:
             app.show_studio()
+        if workspace:
+            app.chat.open_workspace()
         app.lifecycle_poll()
     except (AuraError, sqlite3.Error, OSError) as exc:
         root.withdraw()
@@ -1136,6 +1330,9 @@ def run(path=None, studio=False):
         root.destroy()
         return
     root.mainloop()
+    if getattr(app,"restart_arguments",None):
+        import sys
+        os.execv(sys.executable,app.restart_arguments)
 
 
 def prepare_display():

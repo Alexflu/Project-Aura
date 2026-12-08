@@ -15,6 +15,22 @@ class ModelLibraryTests(unittest.TestCase):
         self.profile = Path(self.temp.name) / 'state.db'
         self.library = ModelLibrary(self.profile)
 
+    def test_fresh_profile_uses_original_without_overwriting_saved_alternatives(self):
+        self.assertEqual(self.library.selected, '@original')
+        self.assertEqual(self.library.restore().data['id'], 'aura.original.v1')
+        self.assertFalse(self.library.settings.exists())
+        for key in (None, '@catgirl', '@reference', '@illustrated'):
+            self.library.choose(key)
+            self.assertEqual(ModelLibrary(self.profile).selected, key)
+
+    def test_unavailable_default_falls_back_to_classic_without_losing_saved_choice(self):
+        self.library.choose('@original')
+        saved = self.library.settings.read_bytes()
+        with patch('aura.sprite_model.load_original', side_effect=AuraError('Missing artwork')):
+            self.assertIsNone(self.library.restore())
+        self.assertIn('Classic Aura', self.library.warning)
+        self.assertEqual(self.library.settings.read_bytes(), saved)
+
     def test_import_survives_restart_and_deduplicates(self):
         key, model = self.library.import_model(REFERENCE)
         repeated, _ = self.library.import_model(REFERENCE)
@@ -22,7 +38,7 @@ class ModelLibraryTests(unittest.TestCase):
         restored = ModelLibrary(self.profile)
         self.assertEqual(restored.selected, key)
         self.assertEqual(restored.restore().data, model.data)
-        self.assertEqual(len(restored.entries()), 4)
+        self.assertEqual(len(restored.entries()), 6)
         restored.choose(None)
         self.assertIsNone(ModelLibrary(self.profile).restore())
         self.assertTrue(self.library.path_for(key).exists())
@@ -39,17 +55,40 @@ class ModelLibraryTests(unittest.TestCase):
         self.library.choose('@reference')
         self.assertIsNotNone(ModelLibrary(self.profile).restore())
 
+    def test_catgirl_selection_persists_and_keeps_existing_choices(self):
+        model = self.library.choose('@catgirl')
+        self.assertTrue(model.sprite)
+        self.assertEqual(model.data['id'], 'aura.catgirl.v1')
+        self.assertEqual(model.data['name'], 'Anthropomorphic Aura · 2D companion')
+        self.assertEqual(ModelLibrary(self.profile).restore().data, model.data)
+        self.assertEqual([key for key, _ in self.library.entries()],
+                         ['@original', '@catgirl', None, '@reference', '@illustrated'])
+        self.library.choose('@illustrated')
+        self.assertEqual(ModelLibrary(self.profile).restore().data['id'], 'aura.illustrated.v1')
+
+    def test_original_selection_persists_and_catgirl_remains_selectable(self):
+        original = self.library.choose('@original')
+        self.assertTrue(original.sprite)
+        self.assertEqual(original.data['id'], 'aura.original.v1')
+        self.assertEqual(ModelLibrary(self.profile).restore().data, original.data)
+        catgirl = self.library.choose('@catgirl')
+        self.assertEqual(catgirl.data['id'], 'aura.catgirl.v1')
+        self.assertNotEqual(original.frame('idle', 0)[1].tobytes(),
+                            catgirl.frame('idle', 0)[1].tobytes())
+        self.library.choose('@original')
+        self.assertEqual(ModelLibrary(self.profile).restore().data, original.data)
+
     def test_missing_and_corrupt_pack_recover_without_deleting_selection(self):
         key, _ = self.library.import_model(REFERENCE)
         path = self.library.path_for(key)
         saved = self.library.settings.read_bytes()
         path.write_text('{}')
         restored = ModelLibrary(self.profile)
-        self.assertIsNone(restored.restore())
+        self.assertEqual(restored.restore().data['id'], 'aura.original.v1')
         self.assertTrue(restored.warning)
         self.assertEqual(restored.settings.read_bytes(), saved)
         path.unlink()
-        self.assertIsNone(ModelLibrary(self.profile).restore())
+        self.assertEqual(ModelLibrary(self.profile).restore().data['id'], 'aura.original.v1')
 
     def test_tampered_asset_is_revalidated_before_selection(self):
         key, model = self.library.import_model(REFERENCE)
@@ -66,14 +105,14 @@ class ModelLibraryTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.library.settings.write_text(json.dumps({'schema': 1, 'selected': value}))
                 restored = ModelLibrary(self.profile)
-                self.assertIsNone(restored.restore())
+                self.assertEqual(restored.restore().data['id'], 'aura.original.v1')
                 self.assertTrue(restored.warning)
 
     def test_invalid_preferences_are_preserved_until_explicit_selection(self):
         for content in ('{', 'null', '{"schema":2,"selected":null}', 'x' * 1025):
             self.library.settings.write_text(content)
             restored = ModelLibrary(self.profile)
-            self.assertIsNone(restored.restore())
+            self.assertEqual(restored.restore().data['id'], 'aura.original.v1')
             self.assertTrue(restored.warning)
             self.assertEqual(restored.settings.read_text(), content)
 
