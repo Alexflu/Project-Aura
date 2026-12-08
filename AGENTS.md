@@ -1,6 +1,6 @@
 # Project Aura — shared development context
 
-Updated 2026-12-07. Read this entry point before planning or implementing work. GitHub main is the shared source of truth; use feature branches and reviewable changes for implementation. This file supplements, not replaces, existing technical documentation.
+Updated 2026-12-08. Read this entry point before planning or implementing work. GitHub main is the shared source of truth; use feature branches and reviewable changes for implementation. This file supplements, not replaces, existing technical documentation.
 
 ## Vision and direction
 Build an original, free and open-source Windows AI companion with expressive embodiment, consented awareness, persistent context, proactive initiative, and evidence-based disagreement rather than automatic agreement. Fictional companions are behavioral inspiration, not assets or identities to copy. Do not claim consciousness. Prefer local processing for routine interaction, with optional explicitly authorized cloud reasoning and transparent costs. No new paid dependencies required for initial experiments.
@@ -16,8 +16,8 @@ These are repository-reported capabilities, not newly executed tests.
 Source includes Original Aura and Anthropomorphic Aura sprite models, custom
 sprite imports, tray controls, a private workspace, observed usage tracking and
 opt-in local idle creativity. See [model import](docs/pets-as-models.md) and
-[private workspace](docs/private-workspace.md). These are newer than the published
-beta.10 ZIP. The 25% allowance remains advisory; idle work has no automatic cloud
+[private workspace](docs/private-workspace.md). Windows beta.11 packages these
+features. The 25% allowance remains advisory; idle work has no automatic cloud
 fallback. Keep personal profiles, private names and drafts out of publication.
 
 ## Proposed next experiments

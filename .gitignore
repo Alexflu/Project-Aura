@@ -5,6 +5,7 @@
 __pycache__/
 node_modules/
 .venv/
+.venv-*/
 dist/
 build/
 .DS_Store

@@ -8,6 +8,8 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from aura import __version__
 subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--onedir", "--windowed",
                 "--add-data", "aura/assets;aura/assets", "--hidden-import", "pystray._win32", "--collect-submodules", "comtypes", "--noupx", "--name", "ProjectAura", "launch_desktop.py"], cwd=ROOT, check=True)
 subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--onedir", "--console",
@@ -87,7 +89,7 @@ for file in tray_dist.files or []:
     "modified sources, and run python tools/build_windows.py. "
     "Project Aura imposes no additional restriction on modifying or debugging this library.\n",
     encoding="utf-8")
-artifact = ROOT / "artifacts" / "ProjectAura-0.7.0-beta.10-windows-x64.zip"
+artifact = ROOT / "artifacts" / f"ProjectAura-{__version__}-windows-x64.zip"
 artifact.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(artifact, "w", zipfile.ZIP_DEFLATED) as archive:
     for file in sorted(bundle.rglob("*")):

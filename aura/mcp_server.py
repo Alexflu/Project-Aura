@@ -6,6 +6,7 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations, CallToolResult, TextContent, ImageContent
 from .core import Store, AuraError
+from . import __version__
 from .continuity import ContinuityStore
 from .archive import ArchiveStore
 from .computer import Computer
@@ -25,7 +26,7 @@ def expected_errors(fn):
 def create_server(store):
     memory = ContinuityStore(store.path)
     computer = Computer(store)
-    server = MCPServer("Project Aura", version="0.7.0-beta.9", instructions=(
+    server = MCPServer("Project Aura", version=__version__, instructions=(
         "Aura is a local avatar companion. Read aura_status before proposing changes. "
         "Appearance, performance, cue and launch tools queue proposals for local user approval. "
         "Poll aura_request_status to learn the outcome. Do not claim a pending action succeeded. "
