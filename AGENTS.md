@@ -20,6 +20,13 @@ opt-in local idle creativity. See [model import](docs/pets-as-models.md) and
 features. The 25% allowance remains advisory; idle work has no automatic cloud
 fallback. Keep personal profiles, private names and drafts out of publication.
 
+The beta.12 development preview adds local create/revisit/explore/practice/rest
+decisions, studio stations and a searchable draft gallery with revision comparisons.
+Avatar companion and Voice only are launch modes sharing the same profile and
+voice implementation, not divergent Git branches. Voice only omits the avatar and
+idle creative worker. See [launch modes](docs/launch-modes.md). Wake recognition is
+local; GPT calls still require internet. Preserve saved pause and mute on launch.
+
 ## Proposed next experiments
 1. Extend the implemented local Ollama adapter: measure latency, VRAM and coexistence with avatar rendering. Keep cloud sessions separately user-invited; no automatic paid calls by default.
 2. Phoenix behavioral loop: bounded event-driven perception, reflection, initiative decision, expression and feedback. Begin with synthetic events and existing avatar; quiet hours, cooldown, pause and resource budgets. Permit no-op decisions. Test relevant unsolicited suggestions and reasoned disagreement without forced contrarianism.

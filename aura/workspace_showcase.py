@@ -10,7 +10,8 @@ from PIL import Image, ImageTk
 from .core import Store, AuraError
 from .creative_character import ABILITIES
 from .model_library import ModelLibrary
-from .sprite_behavior import SpriteCompanion
+from .studio_activity import StudioMotion, session_activity
+from .workspace_gallery import history, read_draft
 from .workspace_creativity import CreativityStore, COLLECTION
 
 
@@ -23,7 +24,8 @@ class StudioRoom(tk.Canvas):
     def __init__(self, parent, profile):
         super().__init__(parent, height=275, highlightthickness=0, bg="#141526")
         self.profile = profile
-        self.companion = SpriteCompanion()
+        self.companion = StudioMotion()
+        self.activity = ("free", "A little time in her own space", "window")
         self.position = None
         self.key = self.scene_key = self.photo_key = None
         self.model = None
@@ -34,8 +36,10 @@ class StudioRoom(tk.Canvas):
         self.job = self.after(100, self.animate)
         self.bind("<Destroy>", self.close)
 
-    def update_state(self, room, working):
+    def update_state(self, room, working, activity=None):
         self.room, self.working = room, working
+        self.activity = activity or (("working", "Choosing an activity or making a draft", "desk") if working else
+                                     ("free", "A little time in her own space", "window"))
         state = Store(self.profile).read()
         self.paused, self.reduced = state["paused"], state["reduced_motion"]
         library = ModelLibrary(self.profile)
@@ -64,6 +68,8 @@ class StudioRoom(tk.Canvas):
                                   fill=floor, outline="", tags="scene")
         self.create_line(x + 60, 26, x + 60, ground - 50, fill=accent, tags="scene")
         self.create_oval(180, ground - 12, max(230, w - 185), ground + 14, fill=floor, outline=accent, tags="scene")
+        self.create_oval(w * .56 - 65, ground - 18, w * .56 + 65, ground + 3,
+                         fill=floor, outline=accent, width=2, tags="scene")
         # Desk and the currently chosen collection item.
         self.create_rectangle(23, ground - 55, 164, ground - 46, fill=accent, outline="", tags="scene")
         for leg in (32, 148):
@@ -108,9 +114,8 @@ class StudioRoom(tk.Canvas):
                 if self.fallback:
                     self.fallback.destroy()
                     self.fallback = None
-                pose = self.companion.update(dt, self.position or (w / 2 - 65, h - 200),
-                    (165, h - 200, max(165, w - 265), h - 200), paused=self.paused,
-                    reduced=self.reduced, activity="running" if self.working else None, speed=36)
+                pose = self.companion.step(dt, self.position or (w / 2 - 65, h - 202),
+                    (w, h), self.activity, paused=self.paused, reduced=self.reduced)
                 self.position = (pose.x, pose.y)
                 frame_key, frame = self.model.frame(pose.state, pose.elapsed, pose.gaze)
                 key = (self.key, frame_key)
@@ -129,9 +134,9 @@ class StudioRoom(tk.Canvas):
                     self.fallback = Avatar(self, Store(self.profile).read()["look"], width=180, height=210)
                     self.fallback.model = self.model
                     self.create_window(w / 2, h - 35, window=self.fallback, anchor="s", tags="fallback")
-            label = "Paused" if self.paused else "Creating locally" if self.working else "A little time in her own space"
+            label = "Paused" if self.paused else (self.companion.label if getattr(self.model, "sprite", False) else self.activity[1])
             self.delete("caption")
-            self.create_text(w / 2, h - 14, text=label, fill="#ece5f4", font=("Segoe UI", 10), tags="caption")
+            self.create_text(w / 2, h - 14, text=label[:150], fill="#ece5f4", font=("Segoe UI", 10), tags="caption")
         self.job = self.after(80 if self.paused or self.reduced else 50, self.animate)
 
     def close(self, event=None):
@@ -156,13 +161,35 @@ class ShowcaseView(ttk.Frame):
         left, right = ttk.Frame(body), ttk.Frame(body)
         body.add(left, weight=1)
         body.add(right, weight=3)
-        self.projects = ttk.Treeview(left, show="tree", height=7)
+        ttk.Label(left, text="PROJECT GALLERY", font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(0, 5))
+        self.search = tk.StringVar()
+        ttk.Entry(left, textvariable=self.search).pack(fill="x", pady=(0, 5))
+        self.search.trace_add("write", lambda *_: self.filter_changed())
+        self.filter = ttk.Combobox(left, state="readonly", values=("All projects", "Active", "Resting", "Favorites"))
+        self.filter.set("All projects")
+        self.filter.pack(fill="x", pady=(0, 5))
+        self.filter.bind("<<ComboboxSelected>>", lambda _: self.filter_changed())
+        self.projects = ttk.Treeview(left, show="tree", height=7, selectmode="browse")
+        scroll = ttk.Scrollbar(left, command=self.projects.yview)
+        self.projects.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
         self.projects.pack(fill="both", expand=True)
         self.projects.bind("<<TreeviewSelect>>", lambda _: self.read())
-        self.draft = panel.editor(right, "Saved work & creative notes", 10)
+        self.detail = ttk.Label(right, wraplength=650, font=("Segoe UI", 10))
+        self.detail.pack(anchor="w", pady=(0, 6), padx=8)
+        controls = ttk.Frame(right)
+        controls.pack(fill="x", padx=8)
+        self.versions = ttk.Combobox(controls, state="readonly")
+        self.versions.pack(side="left", fill="x", expand=True)
+        self.versions.bind("<<ComboboxSelected>>", lambda _: self.show_draft())
+        self.compare = tk.BooleanVar(value=False)
+        ttk.Checkbutton(controls, text="Compare with earlier draft", variable=self.compare, command=self.show_draft).pack(side="left")
+        self.draft_rows = []
+        self.read_id = None
+        self.draft = panel.editor(right, "Saved draft", 10)
         row = ttk.Frame(self)
         row.pack(fill="x", pady=(8, 0))
-        for label, action in (("Keep exploring this", self.like), ("Let this rest", self.rest), ("Open journal", self.open)):
+        for label, action in (("Keep exploring this", self.like), ("Let this rest", self.rest), ("Resume project", self.resume), ("Open journal", self.open)):
             ttk.Button(row, text=label, command=lambda f=action: panel.safe(f)).pack(side="left", padx=(0, 6))
         self.summary = ttk.Label(self)
         self.summary.pack(anchor="w", pady=(6, 0))
@@ -177,12 +204,34 @@ class ShowcaseView(ttk.Frame):
         if not self.projects.selection():
             return
         data = self.panel.store.read_project(self.selected())
-        text = data["project"]["title"] + "\n\n" + "\n\n".join(
-            e["title"] + "\n" + e["body"] for e in data["entries"])
+        p = data["project"]
+        previous = self.versions.current()
+        previous_id = self.draft_rows[previous]["id"] if 0 <= previous < len(self.draft_rows) else None
+        self.draft_rows = history(self.panel.store, p["id"])
+        self.detail.configure(text=p["title"] + " · " + p["status"] + "\n" + p["purpose"][:220] +
+                              ("\nNext possibility: " + p["next_step"][:180] if p["next_step"] else ""))
+        count = len(self.draft_rows)
+        self.versions.configure(values=[f"Draft {count-i} · {r['created'][:16].replace('T', ' ')} · {r['title']}" for i, r in enumerate(self.draft_rows)])
+        if count:
+            selected = next((i for i, r in enumerate(self.draft_rows) if r["id"] == previous_id), 0) if self.read_id == p["id"] and previous > 0 else 0
+            self.versions.current(selected)
+        else:
+            self.versions.set("")
+        self.read_id = p["id"]
+        self.show_draft()
+
+    def show_draft(self):
+        index = self.versions.current()
+        text = read_draft(self.panel.store, self.selected(), self.draft_rows[index]["id"], self.compare.get()) if 0 <= index < len(self.draft_rows) else "No saved draft yet. Ideas and creative notes are in the journal."
         self.panel.put(self.draft, text, readonly=True)
+
+    def filter_changed(self):
+        self.signature = None
+        self.refresh()
 
     def like(self):
         self.store.feedback(self.selected(), True)
+        self.refresh()
         self.panel.message.set("Kept as something you like. It can inspire her shared sessions; she still has room to explore.")
 
     def rest(self):
@@ -195,28 +244,46 @@ class ShowcaseView(ttk.Frame):
         self.panel.refresh_projects(self.selected())
         self.panel.tabs.select(self.panel.shelf)
 
+    def resume(self):
+        p = self.panel.store.read_project(self.selected())["project"]
+        self.panel.store.save_project(p["id"], p["title"], p["kind"], p["purpose"], p["next_step"], "active", p["revision"])
+        self.panel.message.set("Available for future sessions again. She can choose to revisit it or do something else.")
+        self.refresh()
+
     def refresh(self):
         rows = self.panel.store.projects()
         with self.panel.store.connection() as db:
             entries = tuple(db.execute("SELECT count(*),max(created) FROM entries").fetchone())
-        signature = (tuple((p["id"], p["revision"], p["updated"]) for p in rows), entries)
+            liked = {r[0] for r in db.execute("SELECT project_id FROM creative_feedback WHERE liked=1")}
+            counts = dict(db.execute("SELECT project_id,count(*) FROM entries WHERE kind='draft' GROUP BY project_id"))
+        query, mode = self.search.get().casefold().strip(), self.filter.get()
+        rows = [p for p in rows if (not query or query in (p["title"] + " " + p["purpose"]).casefold()) and
+                (mode == "All projects" or mode == "Favorites" and p["id"] in liked or
+                 mode == "Resting" and p["status"] == "resting" or mode == "Active" and p["status"] in ("active", "idea"))]
+        signature = (tuple((p["id"], p["revision"], p["updated"]) for p in rows), entries, frozenset(liked))
         if signature != self.signature:
             chosen = self.projects.selection()
             self.projects.delete(*self.projects.get_children())
             for p in rows:
-                self.projects.insert("", "end", iid=p["id"], text=p["title"] + (" · resting" if p["status"] == "resting" else ""))
+                self.projects.insert("", "end", iid=p["id"], text=("♥ " if p["id"] in liked else "") + p["title"] +
+                                     f" · {counts.get(p['id'], 0)} drafts" + (" · resting" if p["status"] == "resting" else ""))
             selected = chosen[0] if chosen and chosen[0] in {p["id"] for p in rows} else rows[0]["id"] if rows else None
             if selected:
                 self.projects.selection_set(selected)
                 self.read()
             else:
-                self.panel.put(self.draft, "Her saved experiments will appear here.", readonly=True)
+                self.detail.configure(text="No projects match this view.")
+                self.draft_rows = []
+                self.versions.configure(values=())
+                self.versions.set("")
+                self.panel.put(self.draft, "Her saved experiments will appear here. Try All projects or clear the search.", readonly=True)
             self.signature = signature
         room, recent = self.store.room(), self.store.recent()
         working = any(r["status"] == "running" and r["expires"] > time.time() for r in recent)
-        self.room.update_state(room, working)
+        activity = session_activity(recent, time.time())
+        self.room.update_state(room, working, activity)
         inventory = self.store.inventory()
-        self.caption.configure(text=room["note"])
+        self.caption.configure(text=(recent[0]["message"] if recent and recent[0]["status"] == "resting" else room["note"]))
         owned = ", ".join(COLLECTION[key][0] for key in inventory["owned"] if key in COLLECTION)
         self.summary.configure(text=f"Level {inventory['level']} · {inventory['xp']} XP · {inventory['skill_points']} unspent skill points · {inventory['coins']} AuraCoin\nCollection: {owned}")
 

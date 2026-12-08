@@ -11,6 +11,9 @@ if __name__ == "__main__":
     parser.add_argument("--chat", action="store_true", help="Open chat")
     parser.add_argument("--workspace", action="store_true", help="Open the private workspace")
     parser.add_argument("--workspace-location", help="Choose an empty workspace folder before first use")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--voice-only", dest="mode", action="store_const", const="voice", help="Tray conversation listener without an avatar or idle creative worker")
+    modes.add_argument("--avatar", dest="mode", action="store_const", const="avatar", help="Avatar companion with private studio")
     desktop = parser.add_mutually_exclusive_group()
     desktop.add_argument("--desktop", dest="floating", action="store_true", default=None)
     desktop.add_argument("--no-desktop", dest="floating", action="store_false")
@@ -44,7 +47,7 @@ if __name__ == "__main__":
     if getattr(sys, 'frozen', False) and os.name == 'nt' and not args.skip_update:
         from aura.core import Store
         from aura.tray import Instance
-        instance = Instance(Store(args.data).path, command="workspace" if args.workspace else "studio")
+        instance = Instance(Store(args.data).path, command=args.mode or ("workspace" if args.workspace else "studio"))
         if not instance.primary:
             instance.close()
             sys.exit(0)
@@ -62,4 +65,4 @@ if __name__ == "__main__":
             except OSError:
                 pass
     from aura.ui import run
-    run(args.data, studio=args.studio, chat=args.chat, workspace=args.workspace, floating=args.floating)
+    run(args.data, studio=args.studio, chat=args.chat, workspace=args.workspace, floating=args.floating, mode=args.mode)

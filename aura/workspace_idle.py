@@ -73,9 +73,9 @@ class IdleCreativity:
         def work():
             try:
                 from .workspace_runner import creative_session
-                self.message = "Making a little something in the studio."
-                creative_session(self.profile, "ollama", cancel=cancellation, unattended=True)
-                self.message = "A creative draft is ready in the showcase."
+                self.message = "Choosing what to do in the studio."
+                project = creative_session(self.profile, "ollama", cancel=cancellation, unattended=True)
+                self.message = "A creative draft is ready in the gallery." if project else "She chose a little time to rest."
             except Exception as exc:
                 self.message = str(exc)
         self.worker = threading.Thread(target=work, name="Aura idle creativity", daemon=True)

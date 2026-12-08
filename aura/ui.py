@@ -1228,6 +1228,11 @@ class App:
         self.popup_menu(menu,x,y)
 
     def lifecycle_poll(self):
+        mode = self.instance.mode_requested() if self.instance else None
+        if mode:
+            self.switch_mode(mode)
+            if mode != "avatar":
+                return
         if self.perception:
             self.perception.buffer.status()
             if "gesture_stop" in self.perception.buffer.take_events() and not self.store.read()["paused"]:
@@ -1242,23 +1247,24 @@ class App:
             while True:
                 try:command=self.tray.commands.get_nowait()
                 except queue.Empty:break
-                action={"studio":self.show_studio,"workspace":self.chat.open_workspace,"float":self.toggle_float,"pause":self.pause,"tray":self.set_tray_visible,"restart":self.restart,"quit":self.close}[command]
+                action={"studio":self.show_studio,"workspace":self.chat.open_workspace,"float":self.toggle_float,"pause":self.pause,"tray":self.set_tray_visible,"restart":self.restart,"quit":self.close,"mode":self.switch_mode,"call":self.chat.toggle_call,"mute":self.chat.toggle_mute}[command]
                 self.safe(action)
-                if command in ("quit","restart"):return
+                if command in ("quit","restart","mode"):return
         self.lifecycle_job=self.root.after(100,self.lifecycle_poll)
 
-    def restart(self):
-        import sys
-        script = Path(__file__).resolve().parents[1] / "run_aura.py"
-        arguments = [sys.executable] + ([] if getattr(sys,"frozen",False) else [str(script)])
-        arguments += ["--data",str(self.store.path)]
-        if self.root.state() != "withdrawn":
-            arguments.append("--studio")
-        arguments.append("--desktop" if self.floating and self.floating.winfo_exists() else "--no-desktop")
+    def switch_mode(self, mode="voice"):
+        if mode == "avatar":
+            self.show_studio()
+            return
+        from .launch_mode import save_mode
+        save_mode(self.store.path, mode)
+        self.restart(mode)
+
+    def restart(self, mode="avatar"):
+        from .launch_mode import restart_arguments
         panel = getattr(self.chat,"workspace_panel",None)
-        if panel and panel.window.winfo_exists():
-            arguments.append("--workspace")
-        self.restart_arguments = arguments
+        self.restart_arguments = restart_arguments(self.store.path, mode, self.root.state() != "withdrawn",
+            bool(panel and panel.window.winfo_exists()), bool(self.floating and self.floating.winfo_exists()))
         self.close()
 
     def close(self):
@@ -1290,38 +1296,46 @@ class App:
         self.root.destroy()
 
 
-def run(path=None, studio=False, chat=False, workspace=False, floating=None):
+def run(path=None, studio=False, chat=False, workspace=False, floating=None, mode=None):
     from .windows_admin import relaunch_as_administrator
     if relaunch_as_administrator():
         return
     prepare_display()
     store=Store(path)
     from .tray import Instance, Tray
-    instance=Instance(store.path, command="workspace" if workspace else "studio")
+    instance=Instance(store.path, command=mode or ("workspace" if workspace else "studio"))
     if not instance.primary:
         instance.close()
         return
     root = tk.Tk()
     if not studio:root.withdraw()
     try:
-        app=App(root, store)
-        if chat:
+        from .launch_mode import read_mode, save_mode
+        mode = mode or read_mode(store.path)
+        if mode == "voice":
+            from .voice_app import VoiceApp
+            app = VoiceApp(root, store)
+        else:
+            app=App(root, store)
+        save_mode(store.path, mode)
+        if chat and mode == "avatar":
             app.tabs.select(app.chat_page)
         app.instance=instance
         if os.name=="nt":
             try:
-                app.tray=Tray(True)
+                app.tray=Tray(True, mode=mode)
             except Exception as exc:
                 if app.tray:app.tray.close()
                 app.tray=None
                 app.show_studio()
                 app.status.set("Tray unavailable; Studio stays open: " + str(exc))
-        if floating is True or floating is None and not studio and not chat:
+        if mode == "avatar" and (floating is True or floating is None and not studio and not chat):
             app.toggle_float()
         if studio or chat or not app.tray:
             app.show_studio()
         if workspace:
             app.chat.open_workspace()
+        app.chat.start()
         app.lifecycle_poll()
     except (AuraError, sqlite3.Error, OSError) as exc:
         root.withdraw()
