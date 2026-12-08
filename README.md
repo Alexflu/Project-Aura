@@ -64,7 +64,7 @@ The separate `tools/unreal_speech.py --text "Hello"` prototype adds local Window
 speech with volume-driven jaw motion; it does not yet produce phoneme lip sync.
 
 **3D desktop presence is now available as a local prototype:** after the Unreal
-setup, open **Launch Aura Desktop.cmd**. Aura appears in a transparent, always-on-top
+setup, open **Launch Aura 3D Desktop.cmd**. Aura appears in a transparent, always-on-top
 overlay. Drag the character to move her; use the control panel for local speech,
 pause and close. Right-clicking Aura also closes the session. This still uses the
 temporary MetaHuman appearance and requires the local Unreal installation.
@@ -114,11 +114,12 @@ Use Python 3.11+ with Tk, then:
 ```powershell
 python -m pip install -r requirements-desktop.txt -r requirements-mcp.txt
 python run_aura.py
+python -m pip install -r requirements-phone.txt
 python -m unittest discover -s tests -v
 python tools/release_smoke.py
 ```
 
-Use `--data` with a temporary filename for isolated tests. Never commit real profile databases, credentials or private reference material. [MCP setup](docs/chatgpt.md) and [privacy](docs/release-0.7.md) explain the current boundaries.
+The phone dependencies support optional gateway tests in the full suite. Use `--data` with a temporary filename for isolated tests. Never commit real profile databases, credentials or private reference material. [MCP setup](docs/chatgpt.md) and [privacy](docs/release-0.7.md) explain the current boundaries.
 
 To build Windows, install `requirements-build.txt` plus the desktop/MCP dependencies and run `python tools/build_windows.py`. To reproduce the video, install `requirements-media.txt`, generate narration with `python tools/create_tour_audio.py` on Windows, then run `python tools/export_demo.py`. Generated tour audio is already included for ordinary playback.
 
