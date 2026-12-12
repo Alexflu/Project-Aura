@@ -26,7 +26,7 @@ The existing [wardrobe contract](../wardrobe.md) and [appearance documentation](
 | Future alternatives | 01 — Phantom, 02 — Revenant and 04 — Eclipse retained. |
 | Palette design | Black, charcoal and gunmetal with violet and restrained cyan; white optional. Independent customization approved in direction. |
 | Original concept sheet | Recovered from the original generated-image message, inspected and included unchanged. |
-| Contributor recruitment | Open for introductions, review and planning. |
+| Contributor recruitment | Open in [issue #38](https://github.com/Alexflu/Project-Aura/issues/38) for introductions, review and planning. |
 | Production garment geometry | On hold. |
 | Exact body export for fitting | Required before fitting; a suitable armature/skin-weight export has not been validated by this publication. |
 | Skeletal fitting, animation validation and Unreal integration | Future work; not established by concept approval. |

@@ -6,7 +6,7 @@ Project Aura welcomes voluntary contributions in original garment modeling, skel
 
 ## Getting started
 
-Read the [art direction](art-direction.md), [Vesper specification](vesper.md), [rigging contract](rigging.md), [material plan](materials.md) and [original artwork](concepts/README.md). Introduce your tools and experience in the Vesper recruitment issue, choose a contribution area, and propose a small reviewable first task with its dependencies and expected evidence.
+Read the [art direction](art-direction.md), [Vesper specification](vesper.md), [rigging contract](rigging.md), [material plan](materials.md) and [original artwork](concepts/README.md). Introduce your tools and experience in the [Vesper recruitment issue #38](https://github.com/Alexflu/Project-Aura/issues/38), choose a contribution area, and propose a small reviewable first task with its dependencies and expected evidence.
 
 The current body export must be validated before any fitting. A prior design discussion mentioned a Blender fitting prototype, but this publication has not recovered or validated that tool and does not ship it.
 
