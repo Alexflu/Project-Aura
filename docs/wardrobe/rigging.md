@@ -22,11 +22,15 @@ The 2026-12-12 [body validation](body-validation.md) found and exported the exis
 
 The older `Surface.fbx` also passes structural and skinning checks against `SK_StrikerSurface_V68`, but omits feet and lower legs. In the existing Blender files, use the hidden rigged originals for inspection; the visible editing copies have no armature modifier.
 
-The [proportion and head/neck follow-up](body-validation.md) measured up to 1.4539 cm of chest difference between the complete foundation and current Surface V68. All 32 shared body/face joints and the 92 paired boundary vertices' weights align in three captures, but the existing upper-chest boundary mismatch reaches about 1 mm. No correction was made.
+The [proportion and head/neck follow-up](body-validation.md) measured up to 1.4539 cm of chest difference between the complete foundation and current Surface V68. All 32 shared body/face joints and the 92 paired boundary vertices' weights align in three captures. The subsequent [unobstructed seam inspection](body-validation.md#unobstructed-upper-chest-seam-inspection) distinguishes the ~1 mm paired-vertex offset from the actual small lip: the affected front edges mostly overlap, with a ~0.27 mm normal step and a thin shading line in the isolated neutral-material replay. No correction was made.
 
-Before garment fitting, identify the exact torso source while preserving the current skin, agree how the existing shader profile will be previewed without double application, review the exposed seam and its acceptance, and confirm permitted contributor access and export checksum. P1 changes rendered vertex heights by up to 13 cm; head scale 1.12 and head-profile value 0.90 are separate controls, and the latter is not uniform scaling. An isolated Unreal round trip and broader existing-animation checks remain open. The body binary and detailed local logs are not published here. Construction still requires the maintainer to lift the geometry hold.
+Before garment fitting, identify the exact torso source while preserving the current skin, agree how the existing shader profile will be previewed without double application, agree the recommended seam-cleanup scope and final exposed-neckline acceptance, and confirm permitted contributor access and export checksum. P1 changes rendered vertex heights by up to 13 cm; head scale 1.12 and head-profile value 0.90 are separate controls, and the latter is not uniform scaling. An isolated Unreal round trip and broader existing-animation checks remain open. The body binary and detailed local logs are not published here. Construction still requires the maintainer to lift the geometry hold.
 
 Use separate candidate paths and preserve the existing body, face, hair, garments and animation clips. Do not rename/reparent bones, alter rest transforms or replace existing animations to make a garment pass.
+
+## Recommended seam cleanup
+
+Inspection is complete; minor cleanup is recommended before final acceptance of an outfit exposing the join. After the maintainer lifts the geometry hold, align existing boundary positions and reconcile normals/tangents in a separate candidate while retaining the established rig, skin weights, torso shape and animation behavior. Preserve the separate Face and Surface roles; do not assume a mesh merge is appropriate. Validate the result in Unreal with actual materials, close/oblique views and the relevant existing animations before integration. This recommendation does not authorize edits during the hold.
 
 ## Future acceptance evidence
 

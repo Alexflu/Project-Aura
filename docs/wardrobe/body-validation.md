@@ -3,7 +3,7 @@
 Validated 2026-12-12 using Unreal Engine 5.6.1 and Blender Python 5.3.0.
 
 **Structural and skinning checks passed. New Vesper geometry remains on hold.**
-This was inspection and export of existing Aura assets, with no geometry construction or edits to source assets and animations. Follow-up proportion and head/neck checks found a chest-shape difference of up to 1.4539 cm and an existing upper-chest seam mismatch of about 1 mm. The rig/weight validation remains valid; exact fitting and production animation acceptance remain open.
+This was inspection and export of existing Aura assets, with no geometry construction or edits to source assets and animations. Follow-up proportion and head/neck checks found a chest-shape difference of up to 1.4539 cm. Unobstructed seam inspection is also complete: the approximately 1 mm paired-vertex offset mostly describes lateral displacement/overlap, with an approximately 0.27 mm normal step and thin shading line. Minor cleanup is recommended before final exposed-neckline acceptance; no correction has been made. The rig/weight validation remains valid; exact fitting and production animation acceptance remain open.
 
 ## Validated source and export
 
@@ -80,29 +80,54 @@ Across all three captured poses, **32 shared body/face bones**, including `spine
 
 The upper body and lower face-skin boundaries each have **92 vertices** after coincident vertices are merged within each mesh for measurement. Nearest boundary pairing was one-to-one, and paired native skin weights match exactly by bone name.
 
-### Existing seam mismatch and limits
+### Unobstructed upper-chest seam inspection
 
-The maximum paired boundary separation is **1.0135 mm in rest space** and **1.0055 mm after captured skinning and P1**, across the three sampled poses. Thirty pairs exceed 0.2 mm. The largest differences are lateral offsets near the front upper chest, around source X = ±7.1 cm, Y = 7.43 cm, Z = 135.49 cm. This is the upper-chest/shoulder join between body and face meshes, not the jawline.
+The 2026-12-12 unobstructed follow-up is complete. **Minor seam cleanup is recommended before final acceptance of an outfit that exposes this join. No correction was made, and geometry remains on hold.**
 
-The measured join stays below the head sculpt's 152.2 cm identity boundary in the common head frame, even in the turned gaze; orbital relief starts higher. The mismatch is already present in the existing mesh boundaries and is not introduced by the head shader.
+The earlier approximately 1 mm figure measures the distance between corresponding vertices; it is **not a measurement of a 1 mm open crack**. The largest differences are lateral offsets near the front upper chest, around source X = ±7.1 cm, Y = 7.43 cm, Z = 135.49 cm. This is the upper-chest/shoulder join between the Surface/body and Face/neck meshes, not the jawline. The affected front sections mostly overlap and form a small lip.
 
-Visual inspection showed no obvious detached neck or open neck break. Clothing and the choker obscure portions of the join. **A paired-vertex mismatch measurement is not proof that uncovered skin is watertight or invisible at every angle.** No seam correction was made, and these three captures do not establish full animation acceptance.
+The inspection combined a fresh native Unreal preview with Top hidden and a disposable neutral-material replay of the existing captured skin triangles with all garments, hair and accessories excluded. The native preview retained the yoke/choker and showed no obvious open crack under the current skin shading. The fully isolated replay exposed thin dark seam lines on both sides of the upper chest under angled lighting, including magnified and oblique views. The replay is diagnostic evidence of surface continuity, not native Unreal material acceptance; no boundary vertices were repositioned or repaired.
+
+The full join contains 92 boundary vertices and 92 edges per part. One-to-one correspondence and boundary adjacency match. Closest-boundary and closest-triangle queries used 21 samples per edge in each direction (1,932 samples per direction).
+
+| Maximum measured quantity | Rest space | Fresh capture with P1 |
+| --- | ---: | ---: |
+| Corresponding-vertex separation | 1.0135 mm | 1.0057 mm |
+| Sampled nearest-boundary separation, either direction | 0.6036 mm | 0.6310 mm |
+| Edge-midpoint overlap toward body interior, in the adjacent body triangle plane | 0.5322 mm | 0.5543 mm |
+| Edge-midpoint separation normal to the adjacent body triangle plane | 0.2362 mm | 0.2726 mm |
+| Sampled boundary-to-opposite-skin-triangle distance, either direction | 0.2450 mm | 0.2872 mm |
+| Corresponding vertex-normal angle | 5.2265 degrees | 5.2825 degrees |
+
+The measured normal step is approximately **0.27 mm** in this capture. The approximately 0.29 mm closest-skin distance is a separate measurement, not an all-angle gap width. Local signed overlap at edge midpoints reaches small negative values (-0.0218 mm at rest; -0.00515 mm in the capture), so these samples do not certify watertightness. The evidence supports a small overlapping surface discontinuity and shading line; interpreting the entire 1 mm vertex offset as an open hole would overstate the finding.
+
+The earlier three-pose maximum after skinning/P1 was 1.0055 mm; the new capture's 1.0057 mm result is consistent with it. The mismatch already exists in the rest mesh. The join stays below the head sculpt's 152.2 cm identity boundary: its maximum common head-frame height was 146.2000 cm in the fresh capture. Captured seam positions agree with reconstruction from matrices recorded before CPU readback within 0.00028 mm. No head/neck repositioning or body redesign is indicated by this inspection.
+
+### Recommended cleanup and acceptance
+
+After the maintainer explicitly lifts the geometry hold and agrees the correction scope:
+
+1. In an isolated candidate, align the existing corresponding boundary positions and reconcile normals/tangents while retaining the established rig, skin weights, torso shape and animation behavior. Keep Face and Surface mesh roles intact; do not assume merging them is appropriate.
+2. Check the intended exposed neckline using actual Unreal materials, close and oblique views, and the relevant existing animation set. Confirm the seam line and lip are resolved without new clipping or deformation regressions.
+3. Record the comparison and retain every original asset and animation as fallback before requesting integration.
+
+Unobstructed inspection is complete; cleanup and post-cleanup acceptance remain open. These static views do not establish full animation acceptance. The hold applies to the proposed correction as well as new garment construction; this documentation update does not authorize geometry edits.
 
 ## Before fitting and later acceptance
 
-The export-validation and sampled proportion/alignment checks are complete. Exact fitting readiness remains open.
+The export-validation, sampled proportion/alignment checks and unobstructed seam inspection are complete. Exact fitting readiness and the recommended seam cleanup remain open.
 
 | Remaining work | Required evidence / gate |
 | --- | --- |
 | Exact torso target | Identify the fitting source using the current Surface V68 chest measurements and document how the partial surface and full-body reference will be used. Preserve the current torso; no silent replacement or geometry changes. |
 | Proportion workflow | Agree how to preview the existing P1/head profile from rest space without double application or altered rig rest transforms. |
-| Exposed seam review | Inspect the approximately 1 mm upper-chest mismatch unobstructed and agree its acceptance or a separately scoped correction. No repair is authorized by this report. |
+| Exposed seam cleanup and acceptance | Inspection complete: minor cleanup is recommended for the overlapping lip and thin shading line (approximately 0.27 mm normal step in the fresh capture). Agree its scope; perform and validate it only after the geometry hold is explicitly lifted. No repair has been made. |
 | Contributor handoff | Agree a small task, confirm provenance/sharing permissions, provide the permitted local export and verify its checksum. Review and planning are welcome during the hold. |
 | Reference import and motion | Validate an isolated Unreal round trip and broader neck/head motion with the actual existing animation clips. Keep originals and configuration intact; these checks remain unperformed. |
 | Vesper construction and fitting | **Maintainer must explicitly lift the geometry hold first.** Then construct a separate candidate and validate garment weights, fit and deformation against the agreed target/profile. |
 | Materials and runtime integration | Implement planned material controls separately; validate actual garment materials, LODs, performance, fallback and activation before integration. |
 | Production distribution | Confirm licensing and redistribution for each production asset before publication. |
 
-The follow-up preserved the sizes and modification timestamps of all 1,863 Content files; SHA-256 checks confirmed all 96 inspected source/configuration/material/binary files remained byte-identical. Detailed captures, pose packets and body binaries remain local with the maintainer. Only findings and handoff documentation are published here.
+The proportion/alignment follow-up and subsequent seam inspection each preserved the sizes and modification timestamps of all 1,863 Content files; SHA-256 checks confirmed all 96 inspected source/configuration/material/binary files remained byte-identical. Detailed captures, pose packets and body binaries remain local with the maintainer. Only findings and handoff documentation are published here.
 
 The [rigging requirements](rigging.md) and [contributor delivery sequence](contributing.md) define the later acceptance process. Main, existing assets and animations remain preserved. These results do not lift the geometry hold.

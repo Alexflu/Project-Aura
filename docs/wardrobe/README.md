@@ -31,8 +31,9 @@ The existing [wardrobe contract](../wardrobe.md) and [appearance documentation](
 | Production garment geometry | On hold. |
 | Body export and skinning | Existing `SK_AuraFoundation_V8` exported unchanged and structurally validated on 2026-12-12; armature, topology, weights and basic pose checks passed. Body binary remains local. [Results and limits](body-validation.md). |
 | Body proportions | Checked: the exported foundation differs from the current chest by up to 1.4539 cm; existing shader proportion adjustments are not baked into the FBX. |
-| Head/neck alignment | Shared joints and seam weights align in three captures; an existing ~1 mm upper-chest boundary mismatch remains. |
-| Final fitting target | Open: identify the exact torso source, agree the shader-preview workflow and exposed-seam acceptance, and confirm contributor access. [Findings and prerequisites](body-validation.md). |
+| Head/neck alignment | Shared joints and seam weights align in three captures. |
+| Upper-chest seam | Unobstructed inspection complete: the ~1 mm vertex offset is mainly lateral displacement/overlap, with a ~0.27 mm normal step and thin shading line. Minor cleanup is recommended before exposed-neckline acceptance; no repair performed. [Findings and cleanup scope](body-validation.md#unobstructed-upper-chest-seam-inspection). |
+| Final fitting target | Open: identify the exact torso source, agree the shader-preview workflow and future seam-cleanup acceptance, and confirm contributor access. [Findings and prerequisites](body-validation.md). |
 | Garment fitting, full animation validation and Unreal integration | Future work; basic body pose checks do not establish garment readiness. |
 | Runtime material controls | Design documented; this JSON is not connected to Unreal. |
 

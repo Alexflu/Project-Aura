@@ -58,9 +58,13 @@ The [2026-12-12 body validation](wardrobe/body-validation.md) confirms an unchan
 export of the existing complete `SK_AuraFoundation_V8` with compatible hierarchy,
 matching skin weights and topology, and passing basic pose checks. The export
 remains local. Follow-up proportion and head/neck checks found up to 1.4539 cm of
-chest difference from the current Surface V68 and an existing ~1 mm upper-chest
-seam mismatch; shared joints and seam weights align in the three captured poses.
+chest difference from the current Surface V68; shared joints and seam weights align
+in the three captured poses. The subsequent unobstructed seam inspection is complete:
+the ~1 mm paired-vertex offset is mostly lateral displacement/overlap, with a ~0.27 mm
+normal step and thin shading line. Minor cleanup is recommended before final acceptance
+of an exposed neckline. No correction was made; cleanup requires the geometry hold
+to be explicitly lifted first.
 Before fitting, identify the exact torso source, agree the existing shader-profile
-workflow and exposed-seam acceptance, and confirm contributor access. Unreal
+workflow and future seam-cleanup acceptance, and confirm contributor access. Unreal
 round-trip and broader animation checks remain open. Existing assets and animations
 are preserved, and Vesper geometry construction remains on hold.
