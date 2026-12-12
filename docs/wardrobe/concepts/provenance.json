@@ -1,0 +1,26 @@
+{
+  "file": "four_panel_concept_lineup_poster_of_the_same_char.png",
+  "title": "Project Aura — Apparel Concepts",
+  "source": "Original ChatGPT-generated image in the Project Aura Garment Pipeline Plan design discussion",
+  "browser_suggested_filename": "Project Aura_ Cyber-Goth Apparel Concepts.png",
+  "publication_date": "2026-12-11",
+  "publication_authorization": "Maintainer explicitly approved publishing the original concept artwork with Project Aura wardrobe documentation.",
+  "variants": [
+    "Phantom",
+    "Revenant",
+    "Vesper",
+    "Eclipse"
+  ],
+  "selected_variant": "Vesper",
+  "format": "PNG",
+  "width": 1536,
+  "height": 1024,
+  "color_mode": "RGB",
+  "bytes": 2159321,
+  "sha256": "500325921c1d00c6100f66e120010628d96fbfbd9d749b7985269042fd109199",
+  "git_blob_sha": "e67e7b2cad3ad5a4c203cb97a9dad70ecee450fb",
+  "modifications": "None; original downloaded bytes preserved.",
+  "license": "MIT for the contributor's applicable rights; no claim of exclusive rights in AI-generated content.",
+  "third_party_reference_images_included": false,
+  "production_asset": false
+}

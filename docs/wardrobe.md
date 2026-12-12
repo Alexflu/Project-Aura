@@ -44,3 +44,12 @@ material quality, weight quality or readiness for distribution.
 The focused native check `Aura.Wardrobe.RigCompatibility` covers a fitted rig and
 rejects foreign bones, changed proportions, changed parents and empty skeletons.
 A real imported tactical garment remains necessary for end-to-end outfit signoff.
+
+## Vesper planning and contributor recruitment
+
+The [Vesper wardrobe initiative](wardrobe/README.md) adds the approved four-outfit
+concept sheet, Vesper specifications, customizable palette and contributor guide.
+Vesper is the selected primary concept; new geometry construction is on hold.
+This planning direction does not change the runtime contract above or replace
+existing assets and animations. Modular authoring and runtime palette controls
+are planned, not newly implemented by the documentation.
