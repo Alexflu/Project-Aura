@@ -30,4 +30,4 @@ The sheet labels Phantom as the original baseline; Vesper was subsequently selec
 
 ## Current gate
 
-**Geometry construction remains on hold.** The next useful work is contributor coordination, review of the [existing rig contract](rigging.md), and preparation of a verified body/armature/skin-weight export. No fitting, weight transfer, deformation validation or runtime integration is claimed here.
+**Geometry construction remains on hold.** The existing full body export has passed [structural, skin-weight and basic pose validation](body-validation.md). The next useful work is contributor coordination, review of shader-adjusted proportions and separate head/body alignment, permitted access to the local export, and planning Unreal round-trip and full animation checks. No Vesper garment fitting, weight transfer, garment deformation acceptance or runtime integration is claimed.

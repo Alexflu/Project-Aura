@@ -53,3 +53,10 @@ Vesper is the selected primary concept; new geometry construction is on hold.
 This planning direction does not change the runtime contract above or replace
 existing assets and animations. Modular authoring and runtime palette controls
 are planned, not newly implemented by the documentation.
+
+The [2026-12-12 body validation](wardrobe/body-validation.md) confirms an unchanged
+export of the existing complete `SK_AuraFoundation_V8` with compatible hierarchy,
+matching skin weights and topology, and passing basic pose checks. The export
+remains local. Final shader-adjusted proportions, separate head/body alignment,
+Unreal round-trip and full animation checks are still needed; Vesper garment
+construction remains on hold.

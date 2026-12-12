@@ -10,6 +10,7 @@ This is the approved art direction and contributor handoff, published on `docs/v
 
 - [Art direction and visual hierarchy](art-direction.md)
 - [Vesper garment specification](vesper.md)
+- [Body export validation and remaining checks](body-validation.md)
 - [Rigging, fitting and animation requirements](rigging.md)
 - [Contributor guide and staged delivery](contributing.md)
 - [Customizable materials and palette](materials.md) · [default palette JSON](palette.json)
@@ -28,8 +29,9 @@ The existing [wardrobe contract](../wardrobe.md) and [appearance documentation](
 | Original concept sheet | Recovered from the original generated-image message, inspected and included unchanged. |
 | Contributor recruitment | Open in [issue #38](https://github.com/Alexflu/Project-Aura/issues/38) for introductions, review and planning. |
 | Production garment geometry | On hold. |
-| Exact body export for fitting | Required before fitting; a suitable armature/skin-weight export has not been validated by this publication. |
-| Skeletal fitting, animation validation and Unreal integration | Future work; not established by concept approval. |
+| Body export and skinning | Existing `SK_AuraFoundation_V8` exported unchanged and structurally validated on 2026-12-12; armature, topology, weights and basic pose checks passed. Body binary remains local. [Results and limits](body-validation.md). |
+| Final fitting target | Shader-based proportions, separate head/body alignment and contributor access still need review. |
+| Garment fitting, full animation validation and Unreal integration | Future work; basic body pose checks do not establish garment readiness. |
 | Runtime material controls | Design documented; this JSON is not connected to Unreal. |
 
 Blender and other free tools are preferred. Contributions are voluntary. Project Aura remains free and open source with [voluntary support](../../README.md#free-software-voluntary-support).

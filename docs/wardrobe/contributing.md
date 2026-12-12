@@ -6,16 +6,16 @@ Project Aura welcomes voluntary contributions in original garment modeling, skel
 
 ## Getting started
 
-Read the [art direction](art-direction.md), [Vesper specification](vesper.md), [rigging contract](rigging.md), [material plan](materials.md) and [original artwork](concepts/README.md). Introduce your tools and experience in the [Vesper recruitment issue #38](https://github.com/Alexflu/Project-Aura/issues/38), choose a contribution area, and propose a small reviewable first task with its dependencies and expected evidence.
+Read the [art direction](art-direction.md), [Vesper specification](vesper.md), [body validation and remaining checks](body-validation.md), [rigging contract](rigging.md), [material plan](materials.md) and [original artwork](concepts/README.md). Introduce your tools and experience in the [Vesper recruitment issue #38](https://github.com/Alexflu/Project-Aura/issues/38), choose a contribution area, and propose a small reviewable first task with its dependencies and expected evidence.
 
-The current body export must be validated before any fitting. A prior design discussion mentioned a Blender fitting prototype, but this publication has not recovered or validated that tool and does not ship it.
+The existing full body foundation has now passed structural, skin-weight and basic pose checks. Its binary remains local; coordinate permitted access through issue #38 and verify the documented checksum before use. Final shader-adjusted proportions, separate head/body alignment, Unreal round-trip and full animation checks remain open. Suitable first tasks during the hold are reviewing these results, proposing those checks, and confirming the handoff/provenance requirements. A prior design discussion mentioned a Blender fitting prototype, but this publication has not recovered or validated that tool and does not ship it.
 
 ## Proposed delivery sequence
 
 | Stage | Deliverable | Gate |
 | --- | --- | --- |
 | Coordinate | Contributor scope, tools and fit-target review | Agree the task; construction remains on hold. |
-| Prepare inputs | Verified body/armature/skin-weight export and asset provenance | Confirm compatibility and sharing limits. |
+| Prepare inputs | Structural body/armature/skin-weight validation complete; review final fitting target and handoff | Confirm shader proportions, head/body alignment, exact checksum and sharing limits; plan remaining import/animation checks. |
 | Construct a candidate | Editable garment source in separate paths | Maintainer explicitly lifts the geometry hold first. |
 | Fit and texture | Weights, UV/material regions and export settings | Preserve the skeleton and existing animations; match the approved direction. |
 | Validate | Actual imported appearance, deformation and performance evidence | Separate visual acceptance from skeleton compatibility. |
