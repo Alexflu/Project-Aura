@@ -6,7 +6,7 @@
 
 Reviewed against repository commit `0691f1c6a65e2e9d9b98073f8bc1d1782209d4db`; see the [wardrobe guide](../wardrobe.md), [loader source](../../unreal/AuraBody/Source/AuraBody/AuraWardrobe.cpp) and [native compatibility test](../../unreal/AuraBody/Source/AuraBody/AuraWardrobeTests.cpp).
 
-- Preserve the skeleton contract of `SKM_AuraPrototype_Ada_BodyMesh`, not an arbitrary MetaHuman size. The local audit identified the complete `SK_AuraFoundation_V8` as the body fitting-source candidate; review its final proportions as described below.
+- Preserve the skeleton contract of `SKM_AuraPrototype_Ada_BodyMesh`, not an arbitrary MetaHuman size. The local audit validated `SK_AuraFoundation_V8` as a complete rig/weight donor; the current Surface V68 chest differs from that export, so exact torso fitting requires the source decision below.
 - Preserve retained bone names, parent relationships and local rest transforms, including every retained bone's parent chain.
 - The loader accepts up to eight local skeletal garment parts and validates all parts before hiding the assembled outfit.
 - Parts follow the body's pose through Unreal's leader-pose mechanism.
@@ -22,7 +22,9 @@ The 2026-12-12 [body validation](body-validation.md) found and exported the exis
 
 The older `Surface.fbx` also passes structural and skinning checks against `SK_StrikerSurface_V68`, but omits feet and lower legs. In the existing Blender files, use the hidden rigged originals for inspection; the visible editing copies have no armature modifier.
 
-Before garment fitting, review the raw foundation against the final shader-adjusted silhouette and separate head/neck, confirm the contributor's permitted access and exact export checksum, and agree an isolated Unreal round-trip and existing-animation test plan. These are remaining checks, not established results. The body binary and detailed local logs are not published in this documentation. Construction still requires the maintainer to lift the geometry hold.
+The [proportion and head/neck follow-up](body-validation.md) measured up to 1.4539 cm of chest difference between the complete foundation and current Surface V68. All 32 shared body/face joints and the 92 paired boundary vertices' weights align in three captures, but the existing upper-chest boundary mismatch reaches about 1 mm. No correction was made.
+
+Before garment fitting, identify the exact torso source while preserving the current skin, agree how the existing shader profile will be previewed without double application, review the exposed seam and its acceptance, and confirm permitted contributor access and export checksum. P1 changes rendered vertex heights by up to 13 cm; head scale 1.12 and head-profile value 0.90 are separate controls, and the latter is not uniform scaling. An isolated Unreal round trip and broader existing-animation checks remain open. The body binary and detailed local logs are not published here. Construction still requires the maintainer to lift the geometry hold.
 
 Use separate candidate paths and preserve the existing body, face, hair, garments and animation clips. Do not rename/reparent bones, alter rest transforms or replace existing animations to make a garment pass.
 

@@ -30,7 +30,9 @@ The existing [wardrobe contract](../wardrobe.md) and [appearance documentation](
 | Contributor recruitment | Open in [issue #38](https://github.com/Alexflu/Project-Aura/issues/38) for introductions, review and planning. |
 | Production garment geometry | On hold. |
 | Body export and skinning | Existing `SK_AuraFoundation_V8` exported unchanged and structurally validated on 2026-12-12; armature, topology, weights and basic pose checks passed. Body binary remains local. [Results and limits](body-validation.md). |
-| Final fitting target | Shader-based proportions, separate head/body alignment and contributor access still need review. |
+| Body proportions | Checked: the exported foundation differs from the current chest by up to 1.4539 cm; existing shader proportion adjustments are not baked into the FBX. |
+| Head/neck alignment | Shared joints and seam weights align in three captures; an existing ~1 mm upper-chest boundary mismatch remains. |
+| Final fitting target | Open: identify the exact torso source, agree the shader-preview workflow and exposed-seam acceptance, and confirm contributor access. [Findings and prerequisites](body-validation.md). |
 | Garment fitting, full animation validation and Unreal integration | Future work; basic body pose checks do not establish garment readiness. |
 | Runtime material controls | Design documented; this JSON is not connected to Unreal. |
 
