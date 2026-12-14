@@ -18,7 +18,11 @@ if __name__ == "__main__":
     parser.add_argument("--self-check", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--self-check-version", help=argparse.SUPPRESS)
     parser.add_argument("--release-check", help=argparse.SUPPRESS)
+    parser.add_argument("--tester-check", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.tester_check:
+        from aura.tester_check import run_check
+        sys.exit(run_check(args.tester_check))
     if args.release_check:
         from aura.release_check import run_check
         sys.exit(run_check(args.release_check))

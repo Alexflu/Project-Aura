@@ -62,6 +62,8 @@ class Tray:
         self.icon=pystray.Icon('ProjectAura',icon_image(),'Project Aura',pystray.Menu(
             pystray.MenuItem('Open Studio',send('studio'),default=True),
             pystray.MenuItem('Private workspace',send('workspace')),
+            pystray.MenuItem('Account setup',send('setup')),
+            pystray.MenuItem('Feedback',send('feedback')),
             pystray.MenuItem('Show / hide Aura',send('float')),
             pystray.MenuItem('Pause / resume',send('pause')),
             pystray.MenuItem('Restart Aura',send('restart')),

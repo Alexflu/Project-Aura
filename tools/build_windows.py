@@ -1,5 +1,6 @@
 """Build an unsigned portable Windows beta; never installs or starts it."""
 from pathlib import Path
+import argparse
 import hashlib
 import json
 import shutil
@@ -10,14 +11,44 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from aura import __version__
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--engine-dir", type=Path, help="Directory containing the distributable Codex engine and helpers")
+parser.add_argument("--engine-notices", type=Path, help="Matching engine source directory containing LICENSE and NOTICE")
+args = parser.parse_args()
+ENGINE_FILES = ("codex.exe", "codex-app-server.exe", "codex-code-mode-host.exe",
+                "codex-command-runner.exe", "codex-exec-server.exe", "codex-responses-api-proxy.exe",
+                "codex-windows-sandbox-service.exe", "codex-windows-sandbox-setup.exe")
+if args.engine_dir:
+    if not args.engine_notices:
+        parser.error("--engine-notices is required when bundling a conversation engine")
+    for file in ENGINE_FILES:
+        if not (args.engine_dir / file).is_file():
+            parser.error("Missing engine component: " + file)
+    for file in ("LICENSE", "NOTICE"):
+        if not (args.engine_notices / file).is_file():
+            parser.error("Missing engine notice: " + file)
 subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--onedir", "--windowed",
                 "--add-data", "aura/assets;aura/assets", "--hidden-import", "pystray._win32", "--collect-submodules", "comtypes", "--noupx", "--name", "ProjectAura", "launch_desktop.py"], cwd=ROOT, check=True)
 subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--onedir", "--console",
                 "--copy-metadata", "mcp", "--collect-data", "mcp", "--hidden-import", "anyio._backends._asyncio", "--noupx", "--name", "AuraMCP", "launch_mcp.py"], cwd=ROOT, check=True)
 bundle = ROOT / "dist" / "ProjectAura"
+engine_manifest = {}
+if args.engine_dir:
+    engine = bundle / "engine"
+    engine.mkdir(exist_ok=True)
+    # Allowlist excludes credentials, user data and alternate executables.
+    for file in ENGINE_FILES:
+        target = engine / file
+        shutil.copy2(args.engine_dir / file, target)
+        with target.open("rb") as stream:
+            engine_manifest[file] = hashlib.file_digest(stream, "sha256").hexdigest()
+    for file in ("LICENSE", "NOTICE"):
+        shutil.copy2(args.engine_notices / file, engine / file)
+    (engine / "manifest.json").write_text(json.dumps({"files": engine_manifest}, indent=2), encoding="utf-8")
 shutil.copytree(ROOT / "dist" / "AuraMCP", bundle / "bridge", dirs_exist_ok=True)
 for filename in ("README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"):
     shutil.copy2(ROOT / filename, bundle / filename)
+shutil.copy2(ROOT / "docs" / "tester-quickstart.md", bundle / "START-HERE.txt")
 shutil.copytree(ROOT / "docs", bundle / "docs", dirs_exist_ok=True)
 shutil.copytree(ROOT / "examples", bundle / "examples", dirs_exist_ok=True)
 licenses = bundle / "licenses"

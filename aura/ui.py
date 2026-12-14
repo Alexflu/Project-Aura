@@ -33,6 +33,8 @@ class App:
         self.instance = None
         self.lifecycle_job = None
         self.app_meter = None
+        self.setup_dialog = None
+        self.feedback_dialog = None
         self.perception = None
         from .model_library import ModelLibrary
         self.model_library = ModelLibrary(store.path)
@@ -68,6 +70,8 @@ class App:
         self.pause_btn = self.button(header, "Pause Aura", self.pause)
         self.pause_btn.pack(side="right")
         self.button(header, "Camera & microphone", self.open_perception).pack(side="right", padx=8)
+        self.button(header, "Feedback", self.open_feedback).pack(side="right")
+        self.button(header, "Setup", self.open_setup).pack(side="right", padx=8)
         body = tk.Frame(root, bg=BG)
         body.pack(fill="both", expand=True, padx=24)
         left = tk.Frame(body, bg=BG, width=345)
@@ -94,7 +98,9 @@ class App:
         from .chat_ui import ChatPanel
         self.chat_page = tk.Frame(self.tabs, bg=PANEL)
         self.tabs.add(self.chat_page, text="Chat")
-        self.chat = ChatPanel(self.chat_page, store.path, speak=self.speak_chat, stop_speech=self.speech.stop)
+        from .tester_setup import auto_connect
+        self.chat = ChatPanel(self.chat_page, store.path, speak=self.speak_chat, stop_speech=self.speech.stop,
+                              auto_connect=auto_connect(store.path), setup_callback=self.open_setup)
         self.chat.pack(fill="both", expand=True)
         from .workspace_idle import IdleCreativity
         self.idle_creativity = IdleCreativity(store.path)
@@ -1194,6 +1200,41 @@ class App:
         from .presence import present
         present(self.root)
 
+    def open_setup(self):
+        if self.chat.busy or self.chat.connecting or self.chat.voice_active():
+            self.status.set("Finish the reply or call before changing account setup.")
+            return
+        if self.setup_dialog and self.setup_dialog.window.winfo_exists():
+            self.setup_dialog.window.lift()
+            return
+        from .setup_ui import SetupDialog
+        self.setup_dialog = SetupDialog(self.root, self.store.path, self.setup_complete)
+
+    def setup_complete(self, mode):
+        self.chat.auto_connect = mode == "chatgpt"
+        if mode == "chatgpt":
+            self.tabs.select(self.chat_page)
+            self.chat.started = True
+            self.chat.manual_reconnect()
+        else:
+            self.chat.cancel_reconnect()
+            self.chat.close_voice()
+            if self.chat.client:
+                self.chat.client.close()
+                self.chat.client = None
+            self.chat.thread_id = None
+            self.chat.update_controls()
+            self.chat.status.set("Local features are ready. Open Setup whenever you want to connect.")
+            self.tabs.select(self.look_page)
+        self.show_studio()
+
+    def open_feedback(self):
+        if self.feedback_dialog and self.feedback_dialog.window.winfo_exists():
+            self.feedback_dialog.window.lift()
+            return
+        from .feedback_ui import FeedbackDialog
+        self.feedback_dialog = FeedbackDialog(self.root)
+
     def hide_studio(self):
         if self.tray:
             self.tray.visible = True
@@ -1216,6 +1257,8 @@ class App:
         menu.add_command(label="Open Studio", command=self.show_studio)
         menu.add_command(label="Hide Studio", command=self.hide_studio)
         menu.add_command(label="Private workspace", command=self.chat.open_workspace)
+        menu.add_command(label="Account setup", command=self.open_setup)
+        menu.add_command(label="Feedback", command=self.open_feedback)
         menu.add_command(label="Models & animations", command=lambda: (self.show_studio(), self.tabs.select(self.model_page)))
         menu.add_command(label="Camera & microphone", command=lambda: self.safe(self.open_perception))
         menu.add_command(label="Dock left", command=lambda: self.dock_avatar("left"))
@@ -1242,7 +1285,7 @@ class App:
             while True:
                 try:command=self.tray.commands.get_nowait()
                 except queue.Empty:break
-                action={"studio":self.show_studio,"workspace":self.chat.open_workspace,"float":self.toggle_float,"pause":self.pause,"tray":self.set_tray_visible,"restart":self.restart,"quit":self.close}[command]
+                action={"studio":self.show_studio,"workspace":self.chat.open_workspace,"setup":self.open_setup,"feedback":self.open_feedback,"float":self.toggle_float,"pause":self.pause,"tray":self.set_tray_visible,"restart":self.restart,"quit":self.close}[command]
                 self.safe(action)
                 if command in ("quit","restart"):return
         self.lifecycle_job=self.root.after(100,self.lifecycle_poll)
@@ -1262,6 +1305,8 @@ class App:
         self.close()
 
     def close(self):
+        if self.setup_dialog:
+            self.setup_dialog.close()
         if hasattr(self, "idle_creativity"):
             self.idle_creativity.close()
         self.chat.close()
@@ -1323,6 +1368,10 @@ def run(path=None, studio=False, chat=False, workspace=False, floating=None):
         if workspace:
             app.chat.open_workspace()
         app.lifecycle_poll()
+        from .tester_setup import read_setup
+        if read_setup(store.path) is None and not store.path.with_suffix(".chat.json").exists():
+            app.show_studio()
+            root.after(150, app.open_setup)
     except (AuraError, sqlite3.Error, OSError) as exc:
         root.withdraw()
         messagebox.showerror("Aura could not start", str(exc), parent=root)

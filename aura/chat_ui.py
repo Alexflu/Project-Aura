@@ -15,9 +15,10 @@ BG, PANEL, TEXT, MUTED, ACCENT = "#151A29", "#20283B", "#F1EFFA", "#ADB5CC", "#B
 
 class ChatPanel(tk.Frame):
     def __init__(self, parent, profile, speak=None, stop_speech=None, client_factory=RpcClient,
-                 settings_parent=None):
+                 settings_parent=None, auto_connect=True, setup_callback=None):
         super().__init__(parent, bg=BG, padx=18, pady=16)
         self.profile, self.client_factory = profile, client_factory
+        self.auto_connect = auto_connect
         self.speak, self.stop_speech = speak, stop_speech
         self.client = None
         self.opening_client = None
@@ -57,6 +58,8 @@ class ChatPanel(tk.Frame):
         self.connection_button.pack(side="right")
         self.button(header, "Chats & memories", self.open_archive).pack(side="left")
         self.button(header, "Workspace", self.open_workspace).pack(side="left", padx=6)
+        if setup_callback:
+            self.button(header, "Setup", setup_callback).pack(side="left")
         row = tk.Frame(self, bg=BG)
         row.pack(fill="x", pady=(10, 10))
         self.chats = ttk.Combobox(row, state="readonly")
@@ -323,7 +326,10 @@ class ChatPanel(tk.Frame):
         """Also initialize when the host starts minimized and has not mapped this panel."""
         if not self.started:
             self.started = True
-            self.connect()
+            if self.auto_connect:
+                self.connect()
+            else:
+                self.status.set("Local features are ready. Open Setup to connect an account for conversation.")
 
     def work(self, operation, done):
         generation = self.generation
@@ -379,6 +385,9 @@ class ChatPanel(tk.Frame):
             self.retry_job = None
 
     def manual_reconnect(self):
+        if not self.auto_connect:
+            self.status.set("Open Setup to connect your account first.")
+            return
         if self.connecting or self.closed or self.busy or self.voice_active():
             return
         self.cancel_reconnect()

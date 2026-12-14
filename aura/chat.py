@@ -33,14 +33,20 @@ class ChatError(RuntimeError):
 
 def codex_executable():
     override = os.environ.get("AURA_CODEX_EXE")
-    candidates = ([Path(override)] if override else []) + [
+    if override:
+        candidate = Path(override)
+        if not candidate.is_file():
+            raise ChatError("The selected conversation engine is missing. Check AURA_CODEX_EXE or reinstall Aura.")
+        return candidate.resolve()
+    bundle = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else ROOT
+    candidates = [bundle / "engine" / "codex.exe"] + [
         ROOT.parent / "codexAura/codex-rs/target" / flavor / "codex.exe"
         for flavor in ("release", "debug")
     ]
     for candidate in candidates:
         if candidate.is_file():
             return candidate.resolve()
-    raise ChatError("The compiled codexAura engine was not found. Set AURA_CODEX_EXE to its codex.exe.")
+    raise ChatError("The conversation engine is missing. Extract the complete Aura download, including its engine folder. Local features still work.")
 
 
 def launch_arguments(profile, drafting=False):
@@ -59,6 +65,15 @@ def launch_arguments(profile, drafting=False):
         "mcp_servers.project_aura.args": [str(ROOT / "run_aura.py"), "--mcp", "--data", str(profile)],
         "mcp_servers.project_aura.cwd": str(ROOT),
     })
+    if getattr(sys, "frozen", False):
+        bridge = Path(sys.executable).resolve().parent / "bridge" / "AuraMCP.exe"
+        if not bridge.is_file():
+            raise ChatError("Aura's connection component is missing. Extract the complete download again.")
+        overrides.update({
+            "mcp_servers.project_aura.command": str(bridge),
+            "mcp_servers.project_aura.args": ["--data", str(profile)],
+            "mcp_servers.project_aura.cwd": str(bridge.parent),
+        })
     if drafting:
         # A single creative response needs no filesystem, computer or external-app tools.
         for name in set(servers) | {"project_aura"}:
@@ -182,19 +197,20 @@ class RpcClient:
             with self.lock:
                 self.pending.pop(request_id, None)
 
-    def initialize(self):
+    def initialize(self, require_auth=True):
         self.call("initialize", {"clientInfo": {"name": "project_aura_chat", "title": "Aura", "version": "1.0.0"},
                                  "capabilities": {"experimentalApi": True, "requiredHumanApproval": True}})
         self.send({"method": "initialized"})
         account = self.call("account/read", {"refreshToken": False})
-        if account.get("requiresOpenaiAuth") and not account.get("account"):
-            raise ChatError("Sign in to Codex first, then click the connection indicator to retry. Aura uses that same account.")
-        if self.usage.workspace() is not None:
+        if require_auth and account.get("requiresOpenaiAuth") and not account.get("account"):
+            raise ChatError("Open Setup and sign in with ChatGPT, then reconnect. You can also keep using local features.")
+        if require_auth and self.usage.workspace() is not None:
             try:
                 self.usage.quota(self.call("account/rateLimits/read", {}, timeout=10))
             except ChatError:
                 # Some providers do not expose subscription limits. Never infer a balance.
                 pass
+        return account
 
     def open_thread(self, thread_id=None):
         from .chat_context import companion_context

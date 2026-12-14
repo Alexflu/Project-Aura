@@ -17,7 +17,8 @@ from .core import data_path
 
 API = 'https://api.github.com/repos/Alexflu/Project-Aura/releases?per_page=30'
 PREFIX = 'https://github.com/Alexflu/Project-Aura/releases/download/'
-MAX_ZIP = 250_000_000
+# Conversation-enabled builds include a separate native engine and helpers.
+MAX_ZIP = 1_500_000_000
 
 
 def version(text):
@@ -119,7 +120,7 @@ def extract(archive, destination):
     """Reject escapes, links, Windows aliases and unbounded archive expansion."""
     with zipfile.ZipFile(archive) as source:
         entries = source.infolist()
-        if len(entries) > 15000 or sum(e.file_size for e in entries) > 1_000_000_000:
+        if len(entries) > 15000 or sum(e.file_size for e in entries) > 2_500_000_000:
             raise ValueError('Update exceeds unpacked size limits')
         seen = set()
         for entry in entries:

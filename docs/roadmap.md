@@ -2,6 +2,12 @@
 
 These are scope milestones, not delivery dates. See the [beta plan and contingency register](beta-plan.md).
 
+Tester preparation, December 14: beta.13 candidate adds optional first-run
+ChatGPT sign-in, a local-only route, bundled-engine lookup, packaged MCP routing,
+and reviewed feedback export/GitHub drafts. See [tester guide](tester-quickstart.md).
+Clean-machine account and voice validation remains a tester checkpoint;
+packaging and test evidence belongs in the delivery handoff, not a release claim.
+
 ## Current priority: embodied 3D Aura
 
 This ordering supersedes the older numbered milestones below for new embodiment

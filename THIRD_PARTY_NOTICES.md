@@ -1,5 +1,14 @@
 # Third-party components
 
+## Optional bundled conversation engine
+
+Conversation-enabled Windows builds include OpenAI Codex executables under
+engine/, with the matching Apache-2.0 LICENSE and NOTICE. See
+https://github.com/openai/codex for upstream source. engine/manifest.json
+records the exact shipped file hashes. No account credentials, configuration
+or conversation history are included. Project Aura is an independent client;
+sign-in does not imply an OpenAI partnership or guarantee account eligibility.
+
 ## Generated companion models
 
 Original Aura and Anthropomorphic Aura under `aura/assets/original-aura/` and
