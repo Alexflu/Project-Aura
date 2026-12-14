@@ -1,6 +1,6 @@
 ---
 name: project-aura
-description: Set up Project Aura on Windows, import a user's exported Pets spritesheet, configure a private local creative workspace, or connect its optional MCP bridge. Use for Project Aura installation and personalization; distinguish current source features from the older portable beta and separate Unreal prototype.
+description: Set up Project Aura on Windows, personalize its models and local workspace, or pair the Android voice preview with an existing desktop conversation. Use for Project Aura installation and troubleshooting; distinguish the portable desktop app, source phone preview and separate Unreal prototype.
 ---
 
 # Project Aura
@@ -16,6 +16,7 @@ For code, art or testing contributions, use
 [contributor setup](references/contributor-quickstart.md).
 For animated models, use [Pets model import](references/pets-as-models.md).
 For offline projects and tracking, use [private workspace](references/private-workspace.md).
+For the Android voice preview, use [phone setup](references/android-companion.md).
 
 ## Choose the installed product
 
@@ -27,6 +28,11 @@ For offline projects and tracking, use [private workspace](references/private-wo
   conversation requires a compiled codexAura fork and configured service access;
   Studio chat does not need Unreal. The skill includes none of these engines,
   assets, language models or accounts.
+- **Android phone preview:** a paired audio client for the current source desktop
+  chat. Requires Android 11+, an awake PC on the same LAN and the configured
+  codexAura engine. PC Ethernet and phone Wi-Fi are compatible. It is not a
+  standalone or away-from-home assistant, and installing the APK does not upgrade
+  a portable Windows build.
 
 Inspect the installed version and its documentation before promising a feature.
 3D appearance and animation remain works in progress. A source-only feature is
@@ -73,6 +79,14 @@ separate local feature with cooldowns, daily limits, Pause and activity guards.
 Network access belongs to
 downloads or configured AI services; local speech and saved preferences do not
 require an Aura subscription. Explain additional service requirements before use.
+
+For phone continuity, use the selected existing desktop conversation and wait
+for any reply to finish saving. Do not create a chat or search other threads as a
+substitute. Test with a fresh phrase sent to that desktop conversation, then ask
+for it on the phone. Capture the failing stage before resets or reinstalls.
+Respect microphone consent, desktop Pause and pairing revocation. Locked-screen,
+incoming-call recovery and long-idle reliability remain separate checks; a single
+successful call does not establish always-on availability.
 
 ## Scope
 

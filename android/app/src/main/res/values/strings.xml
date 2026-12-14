@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Project Aura</string>
+    <string name="preview_name">PC-connected voice preview</string>
+    <string name="not_listening">Not listening</string>
+    <string name="start_listening">Start listening</string>
+    <string name="wake_help">Say ‘Hey Aura’ and wait for the ready tone before speaking. Local listening continues between calls.</string>
+    <string name="preview_detail">Pair once with Aura on your PC. Calls use your phone’s media volume and return to local listening after inactivity.</string>
+    <string name="pair_pc">Pair with PC</string>
+    <string name="end_call">End call</string>
+</resources>

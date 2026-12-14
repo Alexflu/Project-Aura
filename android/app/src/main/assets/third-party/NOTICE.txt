@@ -1,0 +1,22 @@
+Project Aura Android finder preview
+
+Original app code: Project Aura contributors, MIT licence (repository LICENSE).
+
+Vosk Android 0.3.75: https://github.com/alphacep/vosk-api
+Apache License 2.0; see vosk-LICENSE.txt.
+
+Vosk small English (US) model 0.15:
+https://alphacephei.com/vosk/models
+Apache License 2.0. The downloaded model is pinned by android/model-lock.json.
+
+Java Native Access 5.18.1: https://github.com/java-native-access/jna
+Apache License 2.0 selected for JNA's own code under its dual licence.
+See jna-LICENSE.txt, jna-NOTICE.txt and apache-2.0.txt for terms and bundled code.
+
+OpenBLAS licence is included as OpenBLAS-LICENSE.txt for native dependency notices.
+
+Android SDK, JDK and Gradle build tooling is not included in the APK.
+
+WebRTC Android SDK 150.7871.04: https://github.com/webrtc-sdk/android
+BSD 3-Clause and bundled native-code notices are preserved in webrtc-notices.md.
+The SDK packaging wrapper's licence is in webrtc-wrapper-LICENSE.txt.

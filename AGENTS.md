@@ -2,6 +2,15 @@
 
 Updated 2026-12-08. Read this entry point before planning or implementing work. GitHub main is the shared source of truth; use feature branches and reviewable changes for implementation. This file supplements, not replaces, existing technical documentation.
 
+Phone preview update, 2026-12-14: Android source and selected-conversation handoff
+are documented in [phone setup](docs/android-companion.md). The phone uses the
+desktop's existing RPC connection and waits for saved reply completion; never
+substitute a new chat or history search. The Windows portable download remains
+beta.11. Agensi instruction package 1.3.0 includes the phone guide. A physical call
+and fresh-phrase check passed on one Android 11 handset; locked-screen, incoming
+call, reboot and long-idle recovery remain unverified. Preserve these distinctions
+when helping new testers.
+
 ## Vision and direction
 Build an original, free and open-source Windows AI companion with expressive embodiment, consented awareness, persistent context, proactive initiative, and evidence-based disagreement rather than automatic agreement. Fictional companions are behavioral inspiration, not assets or identities to copy. Do not claim consciousness. Prefer local processing for routine interaction, with optional explicitly authorized cloud reasoning and transparent costs. No new paid dependencies required for initial experiments.
 

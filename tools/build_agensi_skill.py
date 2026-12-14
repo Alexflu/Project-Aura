@@ -8,7 +8,7 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 FILES = {
     "SKILL.md": "skills/project-aura/SKILL.md",
     "references/windows-setup.md": "docs/windows-setup.md",
@@ -16,6 +16,7 @@ FILES = {
     "references/contributor-quickstart.md": "docs/contributor-quickstart.md",
     "references/pets-as-models.md": "docs/pets-as-models.md",
     "references/private-workspace.md": "docs/private-workspace.md",
+    "references/android-companion.md": "docs/android-companion.md",
     "scripts/check_setup.py": "tools/check_setup.py",
     "examples/isolated_preferences.py": "examples/agensi/isolated_preferences.py",
     "LICENSE": "LICENSE",

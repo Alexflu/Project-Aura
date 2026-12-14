@@ -6,6 +6,14 @@ Desktop companion. Digital familiar. Occasionally arrives by helicopter.
 
 [Beta downloads and demo](https://github.com/Alexflu/Project-Aura/releases) · [Creator rig standard](docs/model-standard.md) · [Contributing](CONTRIBUTING.md)
 
+**New testers:** start with the portable Windows beta.11 below for the animated
+companion and local studio. The optional [Android phone preview](docs/android-companion.md)
+continues your selected source-desktop conversation on the same LAN. It requires
+the current source gateway and a configured codexAura engine; it is not included
+in the beta.11 Windows ZIP. Use your own profile and account, then verify one
+fresh phrase before relying on continuity. Locked-screen and interruption
+recovery remain under testing.
+
 ## Animated companions and a private creative studio
 
 **Included in Windows beta.11 and the current source version.** Original Aura is the default;

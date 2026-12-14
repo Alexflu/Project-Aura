@@ -1,0 +1,38 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="28dp" android:gravity="center_horizontal">
+        <ImageView android:layout_width="64dp" android:layout_height="64dp" android:src="@drawable/ic_aura"
+            android:contentDescription="@string/app_name" android:layout_marginTop="32dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/app_name" android:textSize="32sp" android:textColor="#F1EFFA"
+            android:layout_marginTop="18dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/preview_name" android:textSize="15sp" android:textColor="#ADB5CC"
+            android:layout_marginTop="6dp" />
+        <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:text="@string/not_listening" android:textSize="22sp"
+            android:textColor="#F1EFFA" android:layout_marginTop="44dp" />
+        <ProgressBar android:id="@+id/input_level" style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent" android:layout_height="8dp" android:max="100"
+            android:layout_marginTop="20dp" android:progressTint="#66E3B2" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/wake_help"
+            android:textColor="#ADB5CC" android:textSize="17sp" android:gravity="center"
+            android:layout_marginTop="24dp" />
+        <Button android:id="@+id/listen" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/start_listening" android:textAllCaps="false" android:textColor="#151A29"
+            android:backgroundTint="#BCA4FF" android:minHeight="56dp" android:layout_marginTop="30dp" />
+        <TextView android:id="@+id/detail" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:textColor="#ADB5CC" android:textSize="14sp"
+            android:layout_marginTop="20dp" android:text="@string/preview_detail" />
+        <Button android:id="@+id/end_call" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/end_call" android:textAllCaps="false" android:visibility="gone" />
+        <Button android:id="@+id/pair_pc" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/pair_pc" android:textAllCaps="false" android:layout_marginTop="12dp" />
+        <TextView android:id="@+id/transcript" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="#F1EFFA" android:textSize="16sp" android:textIsSelectable="true" android:layout_marginTop="18dp" />
+        <TextView android:id="@+id/last_heard" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:textColor="#ADB5CC" android:textSize="14sp" android:layout_marginTop="20dp" />
+    </LinearLayout>
+</ScrollView>
