@@ -65,7 +65,11 @@ class SetupTests(unittest.TestCase):
                 patch("sys.frozen", True, create=True), patch("sys.executable", str(self.root / "ProjectAura.exe")), \
                 patch("aura.chat.codex_executable", return_value=Path("codex.exe")):
             args = launch_arguments(self.profile)
-        self.assertIn("mcp_servers.project_aura.command=" + json.dumps(str(bridge)), args)
+        command = next(value.split("=", 1)[1] for value in args
+                       if value.startswith("mcp_servers.project_aura.command="))
+        # Windows CI can expose TEMP through an 8.3 alias (RUNNER~1).
+        # Check the executable itself, regardless of the path's spelling.
+        self.assertTrue(Path(json.loads(command)).samefile(bridge))
         self.assertIn("mcp_servers.project_aura.args=" + json.dumps(["--data", str(self.profile)]), args)
         self.assertIn("mcp_servers.other.enabled=false", args)
         self.assertEqual(config.read_text(), '[mcp_servers.other]\ncommand="something"\n')
