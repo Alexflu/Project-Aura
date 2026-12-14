@@ -11,6 +11,7 @@ import urllib.request
 from aura.call_lease import CallLease
 from aura.chat import ChatError
 from aura.core import Store
+from aura.continuity import ContinuityStore
 from aura.phone_voice import PhoneCall, PhoneGateway, PhoneIdentity, call_directive
 
 
@@ -116,6 +117,31 @@ class PhoneCallTests(unittest.TestCase):
         with self.assertRaises(ChatError): self.call.connect("v=0")
         self.assertFalse(self.client.calls)
         self.assertFalse(self.lease.available(self.call))
+
+    def test_explicit_startup_context_respects_memory_sharing(self):
+        Store(self.profile).preferences([], "violet", False, True, False, False)
+        memory = ContinuityStore(self.profile)
+        memory.configure(True, True)
+        memory.save("aura-companion-context", {
+            "title": "Synthetic identity", "summary": "The user is Morgan and their project is Paper Lantern.",
+            "next_step": "", "completed": [], "notes": [], "status": "completed",
+        }, 0, "identity-fixture")
+        for sharing in (True, False):
+            with self.subTest(sharing=sharing):
+                memory.configure(True, sharing)
+                self.client.calls.clear(); self.client.started.clear()
+                self.call = self.make_call()
+                self.addCleanup(self.call.stop)
+                with ThreadPoolExecutor() as pool:
+                    connected = pool.submit(self.call.connect, "v=0\r\n")
+                    self.assertTrue(self.client.started.wait(2))
+                    self.event("sdp", sdp="v=0\r\nanswer")
+                    connected.result(2)
+                items = self.client.calls[0][1]["initialItems"]
+                self.assertEqual(items[-1]["role"], "developer")
+                self.assertEqual("Paper Lantern" in items[-1]["text"], sharing)
+                self.assertLessEqual(sum(len(item["text"].encode()) for item in items), 28000)
+                self.call.stop()
 
     def test_spoken_hold_requires_an_unambiguous_complete_command(self):
         self.assertEqual(call_directive("Aura, keep this call open please."), "hold")

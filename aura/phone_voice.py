@@ -25,6 +25,10 @@ PORT = 27985
 MAX_BODY = 131072
 
 
+class HandoffWaiting(ChatError):
+    pass
+
+
 def phone_directory(profile):
     profile = Path(profile)
     return profile.parent / (profile.name + ".phone")
@@ -186,16 +190,30 @@ class PhoneCall:
             self.lease.claim(self)
             if self.store.read()["paused"]:
                 raise ChatError("Aura is paused on the PC.")
-            history = voice_history(conversation_items({"auraTimeline": self.client.read_timeline(self.thread_id)}))
+            context = companion_context(self.profile)
+            identity = "You are Aura.\n"
+            startup = identity + VOICE_PERSONA + context
+            if len(startup.encode("utf-8")) > 28000:
+                raise ChatError("Shared phone context is too large. Shorten the shared startup notes before retrying.")
+            history = voice_history(
+                conversation_items({"auraTimeline": self.client.read_timeline(self.thread_id)}),
+                byte_budget=max(0, 28000 - len(startup.encode("utf-8"))),
+            )
+            # V3 initial items carry conversational context. Keep the current
+            # developer context after history so old missing-memory replies do
+            # not masquerade as the current state of the companion.
+            history.append({"role": "developer", "text": startup})
             with self.rpc_lock:
                 if self.phase != "connecting":
                     raise ChatError("The phone call was cancelled.")
+                if getattr(self, "ready_to_start", None) and not self.ready_to_start():
+                    raise HandoffWaiting("Waiting for Aura's latest reply on the PC…")
                 self.start_sent = True
                 self.client.call("thread/realtime/start", {
                     "threadId": self.thread_id, "outputModality": "audio", "version": "v3", "voice": "sol",
-                    "prompt": VOICE_PERSONA + "\nThis call is from the paired Android phone. "
+                    "prompt": identity + VOICE_PERSONA + "\nThis call is from the paired Android phone. "
                     "The app supports completed spoken commands: keep this call open, use the usual timeout again, "
-                    "and that's all for now. A keep-open request applies only to this call.\n" + companion_context(self.profile),
+                    "and that's all for now. A keep-open request applies only to this call.\n" + context,
                     "includeStartupContext": False, "initialItems": history,
                     "transport": {"type": "webrtc", "sdp": sdp},
                     "realtimeStartInstructions": "Continue Aura's current conversation on the phone. Actions retain PC approval requirements."
@@ -334,8 +352,9 @@ class PhoneCall:
 
 class PhoneGateway:
     def __init__(self, profile, context, lease=None, host="0.0.0.0", port=PORT, address=None,
-                 clock=time.monotonic, watch=True):
+                 clock=time.monotonic, watch=True, handoff=None):
         self.profile, self.context = profile, context
+        self.handoff = handoff
         self.lease, self.clock = lease or CallLease(), clock
         self.address = address or lan_address()
         self.identity = PhoneIdentity(profile, self.address, clock)
@@ -393,6 +412,8 @@ class PhoneGateway:
                         gateway.stop(device=device)
                         gateway.identity.revoke(device)
                         self.reply(200, {"ok": True})
+                    elif self.path == "/v1/calls/prepare":
+                        self.reply(200, gateway.prepare(device, data))
                     elif self.path == "/v1/calls/start":
                         self.reply(200, gateway.start(device, data))
                     elif self.path in {"/v1/calls/status", "/v1/calls/stop"}:
@@ -465,13 +486,39 @@ class PhoneGateway:
                 self.call.stop(self.call.reason)
                 if self.call.start_sent:
                     raise ChatError("The previous phone call is still closing. Reconnect Aura on the PC if this persists.")
-            client, thread_id = self.context()
+            if self.handoff:
+                binding = self.handoff.take(device, request_id)
+                if binding is None:
+                    return {"ready": False, "status": "Waiting for Aura's latest reply on the PC…"}
+                client, thread_id = binding
+            else:
+                client, thread_id = self.context()
             if not client or not thread_id:
                 raise ChatError("Open Aura's chat on the PC before starting a phone call.")
             call = PhoneCall(client, thread_id, self.profile, device, request_id, self.lease, self.clock)
+            if self.handoff:
+                call.ready_to_start = lambda: self.handoff.take(device, request_id) == (client, thread_id)
             self.call = call
             self.subscribe(client)
-        return call.connect(sdp)
+        try:
+            return call.connect(sdp)
+        except HandoffWaiting as error:
+            return {"ready": False, "status": str(error)}
+
+    def prepare(self, device, data):
+        request_id = data.get("request_id")
+        if not isinstance(request_id, str) or not re.fullmatch(r"[a-zA-Z0-9-]{16,64}", request_id):
+            raise ValueError("Invalid request id")
+        with self.lock:
+            if self.closed.is_set() or self.cancelled.get((device, request_id), 0) > self.clock():
+                raise ChatError("That phone call was cancelled.")
+            if self.call and self.call.phase != "standby":
+                raise ChatError("A phone call is already open.")
+            if self.handoff:
+                if self.call and self.call.request_id != request_id:
+                    self.handoff.cancel(self.call.device, self.call.request_id)
+                return self.handoff.prepare(device, request_id)
+            return {"ready": True, "status": "Conversation ready"}
 
     def subscribe(self, client):
         if client is self.observed_client:
@@ -512,6 +559,8 @@ class PhoneGateway:
                 matches = False
         if matches:
             call.stop("Call ended on phone")
+        if self.handoff:
+            self.handoff.cancel(device, request_id)
 
     def match(self, device, data):
         call = self.call

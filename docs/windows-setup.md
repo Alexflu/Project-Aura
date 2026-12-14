@@ -9,6 +9,7 @@ instruction pack is not a hosted companion or an application installer.
 | Source Studio | Editable Python desktop and tests; no Unreal required | Git, Python with Tk, desktop/MCP dependencies |
 | Experimental 3D source | Transparent 3D desktop and current character work | Source requirements, Unreal 5.6, C++ tools and locally assembled/licensed assets |
 | Built-in source chat/voice | Conversation UI and configured online voice service | Compiled codexAura fork and supported sign-in/service access; Studio chat does not require Unreal |
+| Android phone preview | Local wake listening and voice in the selected PC conversation | Android 11+, current source phone gateway, compiled codexAura, awake PC on the same LAN; see [phone setup](android-companion.md) |
 
 ## Portable beta
 

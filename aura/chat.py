@@ -219,6 +219,7 @@ class RpcClient:
 
     def read_timeline(self, thread_id):
         timeline, cursor = [], None
+        cursors = set()
         while True:
             try:
                 page = self.call("thread/timeline/list", {"threadId": thread_id, "limit": 100, "cursor": cursor})
@@ -230,7 +231,11 @@ class RpcClient:
             timeline.extend(page.get("data", []))
             cursor = page.get("nextCursor")
             if not cursor:
-                return timeline
+                # Pages arrive newest first; items within each page retain rollout order.
+                return sorted(timeline, key=lambda entry: entry.get("position", 0))
+            if cursor in cursors:
+                raise ChatError("History pagination repeated a page. Reconnect to reload safely.")
+            cursors.add(cursor)
 
     def close(self):
         if self.closed:

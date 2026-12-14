@@ -37,6 +37,7 @@ class ChatPanel(tk.Frame):
         from .call_lease import CallLease
         self.call_lease = CallLease()
         self.phone_gateway = None
+        self.phone_handoff = None
         self.phone_checked = False
         self.voice_closing = None
         self.voice_generation = 0
@@ -535,6 +536,9 @@ class ChatPanel(tk.Frame):
 
     def ensure_phone_gateway(self):
         if not self.phone_gateway:
+            import os
+            from pathlib import Path
+            from .phone_handoff import DesktopConversation, SharedConversation
             from .phone_voice import PhoneGateway
             def context():
                 if self.closed or self.connecting or not self.thread_id:
@@ -542,7 +546,12 @@ class ChatPanel(tk.Frame):
                 if self.busy:
                     raise ChatError("Aura is finishing a reply on the PC. Try again in a moment.")
                 return self.client, self.thread_id
-            self.phone_gateway = PhoneGateway(self.profile, context, self.call_lease)
+            codex_home = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
+            source = DesktopConversation(self.history.path, codex_home / "state_5.sqlite")
+            self.phone_handoff = SharedConversation(source)
+            self.phone_handoff.publish(self)
+            self.phone_gateway = PhoneGateway(self.profile, context, self.call_lease,
+                                              handoff=self.phone_handoff)
         return self.phone_gateway
 
     def pair_phone(self):
@@ -678,6 +687,8 @@ class ChatPanel(tk.Frame):
                 self.fail(str(exc))
         if dirty:
             self.render()
+        if self.phone_handoff:
+            self.phone_handoff.publish(self)
         self.job = self.after(50, self.poll)
 
     def handle(self, message):
